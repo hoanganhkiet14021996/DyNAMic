@@ -25,7 +25,41 @@ const db: Record<string, Row[]> = {
   tasks: [],
   task_tags: [{ task_id: 'r1', tag_id: 'g1' }, { task_id: 'r1', tag_id: 'g2' }],
   settings: [],
+  habits: [],
+  habit_logs: [],
+  events: [],
 }
+
+// ---- Lịch định kì + sự kiện mẫu (tính theo hôm nay) ----
+const dk = (days: number) => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const habit = (o: Row) =>
+  db.habits.push({ color: '#a3532b', days_of_week: [], repeat_kind: 'weekly', month_day: null, start_time: null, duration_minutes: null,
+    starts_on: dk(-60), notes: null, archived: false, sort_order: db.habits.length, created_at: iso(now), target_per_day: 1, remind_time: null, ...o })
+habit({ id: 'h1', name: 'GYM', days_of_week: [1, 3, 5], start_time: '21:00:00', duration_minutes: 60 })
+habit({ id: 'h2', name: 'Chạy bộ', days_of_week: [7], start_time: '05:00:00', duration_minutes: 60 })
+habit({ id: 'h3', name: 'Gọi điện cho ba mẹ', days_of_week: [7], start_time: '20:00:00', duration_minutes: 30, notes: 'Hỏi ba vụ khám mắt' })
+habit({ id: 'h4', name: 'Đóng tiền nhà', repeat_kind: 'monthly', month_day: 5 })
+habit({ id: 'h5', name: 'Đọc sách', days_of_week: [1, 2, 3, 4, 5, 6, 7], start_time: '22:00:00', duration_minutes: 30 })
+for (let i = 1; i <= 20; i++) {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+  const dow = ((d.getDay() + 6) % 7) + 1
+  if ([1, 3, 5].includes(dow)) db.habit_logs.push({ habit_id: 'h1', date: dk(-i), count: 1, status: i === 5 ? 'skipped' : 'done', start_time: null, duration_minutes: null })
+  if (dow === 7) db.habit_logs.push({ habit_id: 'h2', date: dk(-i), count: 1, status: 'done', start_time: null, duration_minutes: null })
+  if (i % 3) db.habit_logs.push({ habit_id: 'h5', date: dk(-i), count: 1, status: 'done', start_time: null, duration_minutes: null })
+}
+const md = (days: number) => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+  return { month: d.getMonth() + 1, day: d.getDate() }
+}
+db.events.push(
+  { id: 'e1', title: 'Sinh nhật mẹ', kind: 'birthday', ...md(3), year: 1966, remind_days: 7, notes: 'Thích hoa hồng', created_at: iso(now) },
+  { id: 'e2', title: 'Kỉ niệm cưới ba mẹ', kind: 'anniversary', ...md(10), year: 1990, remind_days: 7, notes: null, created_at: iso(now) },
+  { id: 'e3', title: 'Sinh nhật em Vy', kind: 'birthday', ...md(18), year: 2002, remind_days: 7, notes: null, created_at: iso(now) },
+  { id: 'e4', title: 'Giỗ ông nội', kind: 'other', ...md(-20), year: null, remind_days: 3, notes: null, created_at: iso(now) },
+)
 
 let n = 0
 function addTask(o: Row) {
@@ -72,9 +106,19 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     const body = (await req.json()) as Row | Row[]
     const rows = Array.isArray(body) ? body : [body]
     if (table === 'settings') return json([], 201)
+    // upsert nhật ký định kì: 1 dòng mỗi (habit_id, date)
+    if (table === 'habit_logs') {
+      for (const r of rows) {
+        db.habit_logs = db.habit_logs.filter((x) => !(x.habit_id === r.habit_id && x.date === r.date))
+        db.habit_logs.push(r)
+      }
+      return json(rows, 201)
+    }
     const created = rows.map((r) => {
       const defaults = table === 'tasks' ? { created_at: iso(new Date()), updated_at: iso(new Date()), completed_at: null } : {}
-      const row = { id: `x${++n}`, color: '#64748b', ...defaults, ...r }
+      const extra =
+        table === 'habits' ? { archived: false, created_at: iso(new Date()), days_of_week: [], repeat_kind: 'weekly' } : table === 'events' ? { created_at: iso(new Date()), remind_days: 7 } : {}
+      const row = { id: `x${++n}`, color: '#64748b', ...defaults, ...extra, ...r }
       db[table].push(row)
       return row
     })
@@ -90,7 +134,8 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     return json(null, 204)
   }
   if (req.method === 'DELETE') {
-    if (table === 'task_tags') db.task_tags = db.task_tags.filter((x) => x.task_id !== eq('task_id'))
+    if (table === 'habit_logs') db.habit_logs = db.habit_logs.filter((x) => !(x.habit_id === eq('habit_id') && x.date === eq('date')))
+    else if (table === 'task_tags') db.task_tags = db.task_tags.filter((x) => x.task_id !== eq('task_id'))
     else db[table] = db[table].filter((r) => r.id !== eq('id'))
     return json(null, 204)
   }

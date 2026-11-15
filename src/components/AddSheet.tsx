@@ -26,7 +26,7 @@ function dueDate(choice: DueChoice, custom: string): string {
 }
 
 /**
- * Lấy mặc định theo trang đang xem: Hôm nay → hạn hôm nay; Sắp tới → ngày đang chọn trên lịch;
+ * Lấy mặc định theo trang đang xem: Hôm nay → hạn hôm nay; Lịch → ngày đang chọn trên lịch;
  * khu vực / project → gắn sẵn vào đó.
  */
 function useContextDefaults() {

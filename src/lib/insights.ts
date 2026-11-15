@@ -74,7 +74,7 @@ export function pickNudges(roots: Task[], focus: Task | null, now: Date): Nudge[
   if (inbox > 0) out.push({ key: 'inbox', icon: '📥', pre: 'Inbox có ', bold: `${inbox} việc`, post: ' chưa phân loại' })
 
   if (!todayActive(open).length && open.some((t) => t.due_at))
-    out.push({ key: 'pull', icon: '💡', pre: 'Hôm nay trống. ', bold: 'Kéo một việc từ Sắp tới sang?' })
+    out.push({ key: 'pull', icon: '💡', pre: 'Hôm nay trống. ', bold: 'Kéo một việc từ Lịch sang?' })
 
   return out.slice(0, 2)
 }

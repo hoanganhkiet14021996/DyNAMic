@@ -11,8 +11,8 @@ import { SwipeRow } from './SwipeRow'
 
 /**
  * Dòng việc dùng khắp app. `showDue` bật khi trang không có sẵn mốc ngày (Inbox, Project, tìm kiếm...);
- * ở Hôm nay / Sắp tới chỉ hiện giờ ở bên phải.
- * `dense` = dòng gọn dưới lịch tháng (Sắp tới): chữ nhỏ hơn, chỉ một dòng: tên việc + giờ + chấm màu project / khu vực.
+ * ở Hôm nay / Lịch chỉ hiện giờ ở bên phải.
+ * `dense` = dòng gọn dưới lịch tháng (Lịch): chữ nhỏ hơn, chỉ một dòng: tên việc + giờ + chấm màu project / khu vực.
  * `handle` = tay nắm kéo thả (đặt cuối dòng), có khi danh sách cho đổi thứ tự.
  * `highlight` = việc "Nên làm trước" ở Hôm nay: nền teal nhạt + vạch trái + nhãn nhỏ, vẫn nằm đúng chỗ trong danh sách.
  * `plannable` = máy tính, Hôm nay: kéo dòng sang lịch giờ (HTML5 drag & drop); tắt vuốt để không lẫn với kéo.

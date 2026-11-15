@@ -10,6 +10,8 @@ import { BottomNav } from './BottomNav'
 import { useWide } from '../lib/useWide'
 import { useCurrentTask } from '../lib/useCurrentTask'
 import { TaskPanel, TaskSheetHost } from './TaskSheet'
+import { RoutineSheetHost } from './RoutinePanel'
+import { ScheduleSheets } from './ScheduleSheets'
 
 /** Cột trái cho máy tính: cùng 4 mục như thanh dưới + lối tắt tới khu vực / project. */
 function Rail() {
@@ -57,9 +59,11 @@ function Rail() {
 export function Layout() {
   const wide = useWide()
   const onToday = !!useMatch('/today')
+  const onCalendar = !!useMatch('/upcoming')
   const { task } = useCurrentTask()
-  // Máy tính: Hôm nay tự chia 2 cột (Danh sách | Lịch giờ) và tự đặt cột chi tiết; trang khác mở chi tiết ở cột phải
-  const fullToday = wide && onToday
+  // Máy tính: Hôm nay (Danh sách | Lịch giờ) và Lịch (lưới tháng | ngày chọn) chiếm trọn màn và tự đặt cột chi tiết;
+  // trang khác mở chi tiết ở cột phải
+  const fullToday = wide && (onToday || onCalendar)
   return (
     <div className="flex h-full">
       <Rail />
@@ -68,7 +72,7 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
-      {wide && !onToday && task && (
+      {!fullToday && wide && task && (
         <aside className="w-[420px] shrink-0 border-l border-rule">
           <TaskPanel />
         </aside>
@@ -76,6 +80,8 @@ export function Layout() {
       <BottomNav />
       <AddSheet />
       <TaskSheetHost />
+      <RoutineSheetHost />
+      <ScheduleSheets />
     </div>
   )
 }

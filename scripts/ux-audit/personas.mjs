@@ -91,13 +91,13 @@ export const randomActions = {
   },
   'vuốt phải = xong': async (h) => h.swipeFirst('right'),
   'vuốt trái = dời ngày mai': async (h) => h.swipeFirst('left-move'),
-  'đổi tab': async (h, r) => h.goTab(['Hôm nay', 'Sắp tới', 'Dự án'][Math.floor(r() * 3)]),
-  'Sắp tới: đổi tháng': async (h, r) => {
-    await h.goTab('Sắp tới')
+  'đổi tab': async (h, r) => h.goTab(['Hôm nay', 'Lịch', 'Dự án'][Math.floor(r() * 3)]),
+  'Lịch: đổi tháng': async (h, r) => {
+    await h.goTab('Lịch')
     await h.page.getByRole('button', { name: r() < 0.5 ? 'Tháng sau' : 'Tháng trước' }).click({ timeout: 2500 })
   },
-  'Sắp tới: chọn một ngày': async (h, r) => {
-    await h.goTab('Sắp tới')
+  'Lịch: chọn một ngày': async (h, r) => {
+    await h.goTab('Lịch')
     const days = h.page.locator('[role=group][aria-label="Chọn ngày"] button')
     await days.nth(Math.floor(r() * (await days.count()))).click({ timeout: 2500 })
   },

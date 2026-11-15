@@ -39,6 +39,9 @@
   --lift: 0%; /* làm sáng màu project trên nền tối */
   --area-work: #24508f; /* khu vực Công việc (xanh dương mực) */
   --area-life: #2f7a4b; /* khu vực Cá nhân (xanh lá rừng) */
+  --rt: #a3532b; /* lịch định kì (đất nung) */
+  --ev: #8a5a00; /* sự kiện: chữ */
+  --ev-bg: #f6e2a8; /* sự kiện: nền */
   --overlay: rgba(0, 0, 0, 0.42);
   color-scheme: light;
 }
@@ -74,6 +77,9 @@
   --lift: 45%;
   --area-work: #a9c8ff;
   --area-life: #9be8b4;
+  --rt: #ffba92;
+  --ev: #ffd77a;
+  --ev-bg: #3d5a3f;
   --overlay: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
@@ -113,6 +119,9 @@
   --color-q-free: var(--alt);
   --color-oxblood: var(--oxblood);
   --color-forest: var(--forest);
+  --color-rt: var(--rt);
+  --color-ev: var(--ev);
+  --color-ev-bg: var(--ev-bg);
 }
 
 html,
@@ -202,4 +211,13 @@ body {
   color: var(--on-brand) !important;
   border-radius: 8px !important;
   font-weight: 600;
+}
+
+/* Khối định kì trên lịch giờ: nền sọc nhạt màu đất nung */
+.rt-stripes {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rt) 16%, var(--canvas)) 0 7px,
+    color-mix(in srgb, var(--rt) 8%, var(--canvas)) 7px 14px
+  );
 }

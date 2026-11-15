@@ -63,3 +63,56 @@ export const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'doing', label: 'Đang làm' },
   { value: 'done', label: 'Xong' },
 ]
+
+/** Lịch định kì (bảng dyn_habits): theo các thứ trong tuần hoặc một ngày mỗi tháng. */
+export interface Routine {
+  id: string
+  name: string
+  color: string
+  /** 1 = Thứ 2 … 7 = Chủ nhật (ISO) */
+  days_of_week: number[]
+  repeat_kind: 'weekly' | 'monthly'
+  /** Hằng tháng: 1..31; tháng thiếu ngày → ngày cuối tháng */
+  month_day: number | null
+  /** 'HH:MM[:SS]'; null = cả ngày */
+  start_time: string | null
+  /** null = 60 phút */
+  duration_minutes: number | null
+  /** 'yyyy-MM-dd' */
+  starts_on: string | null
+  notes: string | null
+  archived: boolean
+  sort_order: number
+  created_at: string
+}
+
+export type RoutineInput = Partial<Omit<Routine, 'id' | 'created_at'>>
+
+export type LogStatus = 'done' | 'skipped' | 'moved'
+
+/** Một buổi đã đánh dấu / bỏ qua / đổi giờ (bảng dyn_habit_logs, 1 dòng mỗi định kì mỗi ngày). */
+export interface RoutineLog {
+  habit_id: string
+  /** 'yyyy-MM-dd' */
+  date: string
+  status: LogStatus
+  start_time: string | null
+  duration_minutes: number | null
+}
+
+export type EventKind = 'birthday' | 'anniversary' | 'other'
+
+/** Sự kiện quan trọng (dương lịch, lặp mỗi năm). */
+export interface LifeEvent {
+  id: string
+  title: string
+  kind: EventKind
+  month: number
+  day: number
+  year: number | null
+  remind_days: number
+  notes: string | null
+  created_at: string
+}
+
+export type LifeEventInput = Partial<Omit<LifeEvent, 'id' | 'created_at'>>

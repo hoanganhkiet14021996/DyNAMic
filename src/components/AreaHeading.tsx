@@ -9,7 +9,7 @@ const ICONS: Record<AreaKind, LucideIcon> = { work: BriefcaseBusiness, life: Hou
 const SIZE = {
   // Hôm nay (Danh sách)
   lg: { tile: 'size-8 rounded-[9px]', icon: 18, text: 'font-serif text-xl leading-tight' },
-  // Sắp tới, tìm kiếm, Đã xong, ma trận
+  // Lịch, tìm kiếm, Đã xong, ma trận
   md: { tile: 'size-7 rounded-[8px]', icon: 16, text: 'text-base font-semibold leading-tight' },
 }
 

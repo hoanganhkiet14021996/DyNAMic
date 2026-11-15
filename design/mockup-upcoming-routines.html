@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DyNAMic · Lịch định kì</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet" />
+<style>
+  :root {
+    --canvas: #fbf6e9; --alt: #f4eedd; --ink: #26251e; --body: #4a483f; --cap: #6b685e;
+    --rule: #e7dfcb; --rule2: #d6cbb2;
+    --btn: #4a2c0a; --on-btn: #fffdf8;
+    --teal: #0c4243; --on-teal: #fffdf8;
+    --oxblood: #5e0831; --amber: #b45309; --hl: #e8bd3a;
+    --area-work: #24508f; --area-life: #2f7a4b;
+    --ev: #8a5a00; --ev-bg: #f6e2a8;
+    --stage: #e6dfcd; --frame: #17161a; --overlay: rgba(0,0,0,.42);
+  }
+  :root.dark {
+    --canvas: #0f4a4d; --alt: #135356; --ink: #ffffff; --body: #ffffff; --cap: #a8d9d3;
+    --rule: #1f6165; --rule2: #2f787c;
+    --btn: #a8f0e6; --on-btn: #0f4a4d;
+    --teal: #a8f0e6; --on-teal: #0f4a4d;
+    --oxblood: #ff9bb7; --amber: #fbbf6a; --hl: #ffc934;
+    --area-work: #a9c8ff; --area-life: #9be8b4;
+    --ev: #ffd77a; --ev-bg: #3d5a3f;
+    --stage: #083336; --frame: #062a2c; --overlay: rgba(0,0,0,.55);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--stage); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; }
+  .serif { font-family: Fraunces, Georgia, serif; font-optical-sizing: auto; }
+
+  /* ---------- Trang trình bày ---------- */
+  .top { position: sticky; top: 0; z-index: 10; background: var(--stage); padding: 16px 16px 10px; border-bottom: 1px solid var(--rule2); }
+  .top h1 { font: 500 22px Fraunces, serif; }
+  .top p { color: var(--cap); font-size: 14px; margin-top: 2px; max-width: 980px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .tabs button { font: inherit; font-size: 14px; border: 1px solid var(--rule2); background: transparent; color: var(--body); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .tabs button.on { background: var(--teal); color: var(--on-teal); border-color: var(--teal); font-weight: 600; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; color: var(--cap); font-size: 14px; }
+  .tools button { font: inherit; font-size: 14px; border: 1px solid var(--rule2); background: transparent; color: var(--body); border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .tools button.on { border-color: var(--ink); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--ink); }
+  .tools .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
+  .note { max-width: 1100px; margin: 14px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--canvas); border: 1px solid var(--rule2); color: var(--body); font-size: 14px; }
+  .note b { color: var(--ink); }
+  .note ul { margin: 6px 0 0 18px; }
+  .stagebox { padding: 16px; }
+  .scaler { transform-origin: top left; }
+  .frame { background: var(--canvas); border: 8px solid var(--frame); border-radius: 14px; overflow: hidden; position: relative; }
+  .size { color: var(--cap); font-size: 12px; margin-bottom: 6px; }
+
+  /* ---------- App chung ---------- */
+  .app { display: flex; height: 100%; position: relative; }
+  .rail { width: 256px; flex-shrink: 0; border-right: 1px solid var(--rule); padding: 16px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 12px; font: 500 20px Fraunces, serif; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--teal); color: var(--on-teal); display: grid; place-items: center; font: 600 16px Fraunces, serif; }
+  .btn-primary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 10px; background: var(--btn); color: var(--on-btn); font-weight: 600; margin-bottom: 8px; padding: 0 16px; }
+  .nav { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--body); font-weight: 500; }
+  .nav.on { background: var(--alt); color: var(--teal); font-weight: 600; }
+  .rail .area { margin-top: 16px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-weight: 600; }
+  .rail .pj { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; color: var(--body); border-radius: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--c); flex-shrink: 0; display: inline-block; }
+  svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .main { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .head { padding: 20px 24px 12px; display: flex; align-items: flex-end; gap: 12px; }
+  .head .lbl { color: var(--cap); font-size: 14px; }
+  .head h2 { font: 400 22px Fraunces, serif; margin-top: 2px; }
+  .head h2 small { font-size: 16px; color: var(--cap); margin-left: 6px; }
+  .head .right { margin-left: auto; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .head > div:first-child { white-space: nowrap; }
+  .gbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--rule2); color: var(--body); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .gbtn.rt { color: var(--rt); border-color: color-mix(in srgb, var(--rt) 45%, var(--rule2)); }
+  .gbtn.ev { color: var(--ev); border-color: color-mix(in srgb, var(--ev) 45%, var(--rule2)); }
+  .ibtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--body); }
+  .today { color: var(--teal); font-weight: 600; font-size: 14px; padding: 0 6px; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--body); padding: 0 4px; }
+  .toggle i { width: 34px; height: 20px; border-radius: 999px; background: var(--rule2); position: relative; }
+  .toggle i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: var(--canvas); transition: left .2s; }
+  .toggle.on i { background: var(--rt); }
+  .toggle.on i::after { left: 16px; }
+  .sep { width: 1px; height: 22px; background: var(--rule2); margin: 0 4px; }
+
+  .chk { width: 18px; height: 18px; border-radius: 999px; border: 1.8px solid var(--rule2); flex-shrink: 0; display: grid; place-items: center; }
+  .chk.u { border-color: var(--amber); }
+  .chk.done { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
+  .chk.rdone { background: var(--rt); border-color: var(--rt); color: var(--canvas); }
+  .chk.r { border-color: var(--rt); }
+  .chk svg { width: 11px; height: 11px; stroke-width: 3.2; }
+
+  /* ---------- Lưới tháng to ---------- */
+  .mg { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+  .mg .w { padding: 6px 8px; color: var(--cap); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--rule); }
+  .mc { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 4px 6px 4px; overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
+  .mc:nth-child(7n) { border-right: 0; }
+  .mc .dn { font: 500 14px Fraunces, serif; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; margin-bottom: 1px; }
+  .mc.td .dn { color: var(--teal); box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 600; }
+  .mc.sel { background: color-mix(in srgb, var(--teal) 8%, var(--canvas)); }
+  .mc.sel .dn { background: var(--teal); color: var(--on-teal); box-shadow: none; }
+  .mc.mut > * { opacity: .45; }
+  .mc.past .tk.done, .mc .tk.done { color: var(--cap); text-decoration: line-through; }
+  .li { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; min-height: 18px; line-height: 18px; }
+  .li span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ev { background: var(--ev-bg); color: var(--ev); border-radius: 6px; padding: 0 6px; font-weight: 600; }
+  :root.dark .ev { color: var(--ev); }
+  .tk { color: var(--ink); }
+  .tk .c { width: 9px; height: 9px; border-radius: 999px; border: 1.6px solid var(--c); flex-shrink: 0; }
+  .tk.late { color: var(--oxblood); font-weight: 600; }
+  .tk.late .c { border-color: var(--oxblood); }
+  .rtl { color: var(--rt); }
+  .rtl b { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .85; }
+  .rtl.skip span { text-decoration: line-through; opacity: .6; }
+  .rtl .ok { font-weight: 700; }
+  .more { color: var(--cap); padding-left: 2px; }
+
+  /* ---------- Cột phải ---------- */
+  .panel { width: 400px; flex-shrink: 0; border-left: 1px solid var(--rule); display: flex; flex-direction: column; background: var(--canvas); }
+  .ph { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px 22px; border-bottom: 1px solid var(--rule); color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .pb { padding: 16px 22px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; flex: 1; min-height: 0; }
+  .dtitle .serif { font-size: 22px; }
+  .dtitle small { color: var(--cap); font-size: 14px; display: block; }
+  .lbl2 { color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .lbl2 span:last-child { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .evcard { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--ev-bg); color: var(--ink); }
+  .evcard .em { font-size: 24px; }
+  .evcard b { display: block; font-weight: 600; font-size: 15px; }
+  .evcard small { color: var(--body); font-size: 14px; }
+  :root.dark .evcard small { color: var(--cap); }
+  .rtcard { border: 1px solid color-mix(in srgb, var(--rt) 35%, var(--rule)); border-left: 3px solid var(--rt); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--rt) 5%, var(--canvas)); }
+  .rtcard .top2 { display: flex; gap: 10px; align-items: center; }
+  .rtcard .top2 b { font-weight: 600; font-size: 15px; }
+  .rtcard .top2 small { color: var(--cap); font-size: 14px; display: block; }
+  .rtcard .top2 .tm { margin-left: auto; color: var(--rt); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .act { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule2); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--body); }
+  .act.pri { background: var(--rt); border-color: var(--rt); color: var(--canvas); font-weight: 600; }
+  .act.dis { opacity: .45; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .row .m { flex: 1; min-width: 0; }
+  .row .n { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .s { color: var(--cap); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  .row .t { color: var(--cap); font-size: 14px; }
+  .ah { display: flex; align-items: center; gap: 8px; padding: 8px 0 2px; color: var(--c); font: 400 16px Fraunces, serif; }
+  .ah .ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, var(--canvas)); }
+  .addrow { display: flex; gap: 10px; align-items: center; color: var(--cap); min-height: 44px; font-size: 14px; }
+
+  /* Bảng chi tiết định kì */
+  .occ { border-radius: 14px; background: color-mix(in srgb, var(--rt) 8%, var(--canvas)); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .occ .h { display: flex; justify-content: space-between; align-items: baseline; }
+  .occ .h b { font-weight: 600; }
+  .occ .h span { color: var(--rt); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bigbtn { min-height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .bigbtn.pri { background: var(--rt); color: var(--canvas); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bigbtn.sec { border: 1px solid var(--rule2); color: var(--body); font-weight: 500; font-size: 14px; }
+  .bigbtn.sec.on { border-color: var(--rt); color: var(--rt); box-shadow: inset 0 0 0 1px var(--rt); }
+  .mv { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--body); flex-wrap: wrap; }
+  .tbox { border: 1px solid var(--rule2); border-radius: 10px; padding: 6px 12px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); background: var(--canvas); }
+  .tbox.on { border-color: var(--rt); box-shadow: inset 0 0 0 1px var(--rt); }
+  .hint { color: var(--cap); font-size: 12px; }
+  .mdots { display: flex; gap: 8px; }
+  .mdots div { text-align: center; font-size: 12px; color: var(--cap); width: 44px; }
+  .mdots i { display: grid; place-items: center; margin: 0 auto 3px; width: 30px; height: 30px; border-radius: 999px; border: 1.6px solid var(--rule2); font-style: normal; color: var(--canvas); }
+  .mdots i.d { background: var(--rt); border-color: var(--rt); }
+  .mdots i.t { border-color: var(--rt); border-width: 2.4px; }
+  .mdots i.sk { border-style: dashed; color: var(--cap); }
+  .rate { height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; display: flex; }
+  .rate i { background: var(--rt); }
+  .pf { padding: 12px 22px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; color: var(--cap); font-size: 14px; }
+  .pf b { color: var(--body); font-weight: 600; }
+  .pf .del { color: var(--oxblood); font-weight: 600; }
+
+  /* Bảng trượt (sheet) */
+  .ov { position: absolute; inset: 0; background: var(--overlay); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 600px; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 26px 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 -10px 30px rgba(0,0,0,.2); }
+  .phone .sheet { width: 100%; padding: 10px 20px 26px; }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--rule2); margin: 0 auto 2px; }
+  .sh { display: flex; align-items: center; justify-content: space-between; }
+  .sh .serif { font-size: 20px; display: flex; gap: 8px; align-items: center; }
+  .field { border-bottom: 1.5px solid var(--rule2); padding: 6px 0; font: 400 20px Fraunces, serif; color: var(--ink); }
+  .field .cur { display: inline-block; width: 1.5px; height: 22px; background: var(--ink); vertical-align: -4px; margin-left: 1px; }
+  .segc { display: inline-flex; background: var(--alt); border-radius: 12px; padding: 3px; gap: 2px; }
+  .segc span { padding: 7px 14px; border-radius: 9px; font-size: 14px; color: var(--body); }
+  .segc span.on { background: var(--canvas); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .days { display: flex; gap: 8px; }
+  .days span { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--rule2); font-weight: 600; font-size: 14px; color: var(--body); }
+  .days span.on { background: var(--rt); border-color: var(--rt); color: var(--canvas); }
+  .quick { display: flex; gap: 14px; font-size: 14px; color: var(--teal); font-weight: 500; margin-top: 8px; }
+  .frow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule2); color: var(--body); font-size: 14px; }
+  .chip.on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--canvas)); color: var(--teal); font-weight: 600; }
+  .chip.ron { border-color: var(--rt); background: color-mix(in srgb, var(--rt) 10%, var(--canvas)); color: var(--rt); font-weight: 600; }
+  .chip.eon { border-color: var(--ev); background: var(--ev-bg); color: var(--ev); font-weight: 600; }
+  .preview { border-radius: 12px; background: var(--alt); padding: 10px 14px; font-size: 14px; color: var(--body); }
+  .preview b { color: var(--ink); }
+  .sfoot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 2px; }
+  .sfoot .cancel { min-height: 44px; padding: 0 18px; display: flex; align-items: center; color: var(--body); font-weight: 500; }
+  .sfoot .save { min-height: 44px; padding: 0 26px; border-radius: 12px; background: var(--btn); color: var(--on-btn); display: flex; align-items: center; font-weight: 600; }
+  .numbox { border: 1px solid var(--rule2); border-radius: 10px; padding: 8px 12px; min-width: 64px; text-align: center; font: 500 18px Fraunces, serif; }
+  .numbox.ph { color: var(--cap); font: 400 14px Inter; display: flex; align-items: center; }
+  .flbl { color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
+
+  /* Quản lý */
+  .mgmt { flex: 1; overflow: hidden; padding: 4px 24px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; border-top: 1px solid var(--rule); }
+  .mgmt h3 { font: 400 20px Fraunces, serif; padding: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .mgmt h3 small { color: var(--cap); font: 400 14px Inter; margin-left: auto; }
+  .mrow { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .mrow .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+  .mrow .ico.r { background: color-mix(in srgb, var(--rt) 12%, var(--canvas)); color: var(--rt); }
+  .mrow .ico.e { background: var(--ev-bg); }
+  .mrow .m { flex: 1; min-width: 0; }
+  .mrow .m b { font-weight: 600; font-size: 15px; display: block; }
+  .mrow .m small { color: var(--cap); font-size: 14px; }
+  .mrow .r2 { text-align: right; font-size: 14px; color: var(--body); min-width: 120px; }
+  .mrow .r2 .rate { margin-top: 5px; }
+  .mrow .r2 b { color: var(--ev); }
+  .folded { color: var(--cap); font-size: 14px; padding: 12px 0; }
+
+  /* Hôm nay */
+  .evbar { margin: 0 24px; display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 12px; background: var(--ev-bg); color: var(--ink); font-size: 14px; }
+  .evbar .em { font-size: 18px; }
+  .evbar b { font-weight: 600; }
+  .evbar .lnk { margin-left: auto; color: var(--ev); font-weight: 600; white-space: nowrap; }
+  :root.dark .evbar .lnk { color: var(--ev); }
+  .evbar .x { color: var(--cap); }
+  .sum { display: flex; align-items: center; gap: 14px; padding: 0 24px 12px; }
+  .ring { width: 50px; height: 50px; border-radius: 999px; background: conic-gradient(var(--teal) 0 38%, var(--rule) 38% 100%); display: grid; place-items: center; }
+  .ring span { width: 40px; height: 40px; border-radius: 999px; background: var(--canvas); display: grid; place-items: center; font: 500 14px Fraunces, serif; }
+  .sum .big { font: 400 18px Fraunces, serif; }
+  .sum .sm { color: var(--cap); font-size: 14px; }
+  .hl { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 55%, transparent) 55%); padding: 0 2px; }
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-top: 1px solid var(--rule); }
+  .cols > div + div { border-left: 1px solid var(--rule); }
+  .lrow { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 24px; }
+  .lrow .n { font-size: 15px; } .lrow .s { color: var(--cap); font-size: 12px; display: flex; gap: 8px; align-items: center; }
+  .lrow .s .plan { color: var(--teal); font-weight: 600; }
+  .lrow .m { flex: 1; }
+  .lah { display: flex; align-items: center; gap: 10px; padding: 14px 24px 4px; color: var(--c); font: 400 20px Fraunces, serif; }
+  .lah .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, var(--canvas)); }
+  .tl2 { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+  .tl2 > div + div { border-left: 1px dashed var(--rule); }
+  .tlb { position: relative; height: 100%; overflow: hidden; }
+  .hr { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
+  .hr span { position: absolute; left: 6px; top: -9px; background: var(--canvas); padding: 0 4px; color: var(--cap); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .blk { position: absolute; left: 52px; right: 8px; border-radius: 9px; padding: 5px 8px 5px 10px; background: color-mix(in srgb, var(--c) 14%, var(--canvas)); border-left: 3px solid var(--c); overflow: hidden; display: flex; gap: 7px; align-items: flex-start; font-size: 12px; }
+  .blk b { display: block; font-weight: 500; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .blk small { color: var(--cap); font-size: 12px; white-space: nowrap; }
+  .blk .chk { width: 16px; height: 16px; margin-top: 1px; background: var(--canvas); }
+  .blk.rb { --c: var(--rt); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--rt) 15%, var(--canvas)) 0 7px, color-mix(in srgb, var(--rt) 8%, var(--canvas)) 7px 14px); }
+  .blk.rb .chk { border-color: var(--rt); }
+  .blk.rb .chk.rdone { background: var(--rt); }
+  .blk.rb.dn b { text-decoration: line-through; color: var(--cap); }
+  .nowline { position: absolute; left: 48px; right: 0; border-top: 2px solid var(--oxblood); z-index: 3; }
+  .nowline::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 9px; background: var(--oxblood); }
+  .tlh { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 18px 8px; border-bottom: 1px solid var(--rule); }
+  .tlh .serif { font-size: 18px; }
+  .tlh small { color: var(--cap); font-size: 12px; display: flex; gap: 10px; align-items: center; }
+  .lg { display: inline-flex; gap: 5px; align-items: center; }
+  .lg i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .lg i.h { background: repeating-linear-gradient(135deg, var(--rt) 0 2px, transparent 2px 4px); border: 1px solid var(--rt); }
+
+  /* Điện thoại */
+  .phone .app { flex-direction: column; }
+  .pcal { padding: 0 8px 6px; }
+  .pcal .g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .pcal .w { color: var(--cap); font-size: 12px; font-weight: 600; padding: 2px 0 4px; }
+  .pcal .d { height: 46px; display: flex; flex-direction: column; align-items: center; padding-top: 3px; }
+  .pcal .d span { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; }
+  .pcal .d.mut { opacity: .35; }
+  .pcal .d.on span { background: var(--teal); color: var(--on-teal); font-weight: 600; }
+  .pcal .d.td span { color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); font-weight: 700; }
+  .pcal .dots { display: flex; gap: 2px; margin-top: 3px; height: 5px; }
+  .pcal .dots i { width: 5px; height: 5px; border-radius: 9px; background: var(--c); }
+  .hscroll { display: flex; gap: 8px; padding: 6px 16px 10px; overflow: hidden; }
+  .plist { border-top: 1px solid var(--rule2); padding: 4px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+  .plist .lbl2 { margin: 10px 0 6px; }
+  .bnav { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; border-top: 1px solid var(--rule); background: var(--canvas); display: flex; justify-content: space-around; align-items: flex-start; padding-top: 8px; font-size: 12px; color: var(--cap); z-index: 5; }
+  .bnav div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bnav .on { color: var(--teal); font-weight: 600; }
+  .fab { position: absolute; right: 18px; bottom: 90px; width: 54px; height: 54px; border-radius: 999px; background: var(--btn); color: var(--on-btn); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.2); z-index: 5; }
+</style>
+<style id="rtcolor"></style>
+</head>
+<body>
+<div class="top">
+  <h1>DyNAMic · Sắp tới với lịch định kì + sự kiện</h1>
+  <p>Bản nháp: lưới tháng to trên máy tính (kiểu Google Calendar), thêm <b>lịch định kì</b> (GYM T2-4-6, chạy bộ CN…) và <b>sự kiện</b> (sinh nhật, kỉ niệm). Dữ liệu mẫu: hôm nay là CN 15/11/2026. Bấm tab để xem từng màn; nút bên dưới đổi <b>màu chung cho định kì</b> để bạn chọn.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="tools" id="tools"></div>
+</div>
+<div class="note" id="note"></div>
+<div class="stagebox" id="stage"></div>
+
+<script>
+const I = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  brief: '<path d="M12 12h.01M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18 18 0 0 1-20 0"/><rect x="2" y="6" width="20" height="14" rx="2"/>',
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  rep: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  skip: '<path d="m5 4 10 8-10 8V4zM19 5v14"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+};
+const ic = (k, s = 18) => `<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${I[k]}</svg>`;
+const ok = (cls = 'rdone') => `<span class="chk ${cls}">${ic('check', 11)}</span>`;
+
+// ---------- Màu định kì (3 phương án) ----------
+const RT = {
+  a: ['Tím oải hương', '#6d4bb0', '#d4bfff'],
+  b: ['Đất nung', '#a3532b', '#ffba92'],
+  c: ['Hồng mận', '#9b3f73', '#ffb0d6'],
+};
+let rtKey = 'a';
+const setRt = () => { const [, l, d] = RT[rtKey]; document.getElementById('rtcolor').textContent = `:root{--rt:${l}} :root.dark{--rt:${d}}`; };
+
+// ---------- Dữ liệu mẫu: tháng 11/2026, hôm nay CN 15/11 ----------
+const TODAY = 15;
+const PJ = { q4: ['Báo cáo Q4', '#2f6fb3'], web: ['Website mới', '#8a5cc2'], dl: ['Du lịch Đà Lạt', '#3d9a5f'], nha: ['Sửa nhà', '#c07a2c'] };
+const W = 'var(--area-work)', L = 'var(--area-life)';
+// dow: 0 = T2 ... 6 = CN; 1/11/2026 là Chủ nhật
+const dow = (d) => (d + 5) % 7;
+const ROUT = [
+  { id: 'gym', n: 'GYM', days: [0, 2, 4], t: [1260, 60], rule: 'T2, T4, T6' },
+  { id: 'run', n: 'Chạy bộ', days: [6], t: [300, 60], rule: 'Chủ nhật' },
+  { id: 'call', n: 'Gọi điện cho ba mẹ', days: [6], t: [1200, 30], rule: 'Chủ nhật' },
+  { id: 'rent', n: 'Đóng tiền nhà', monthDay: 5, rule: 'Ngày 5 hằng tháng' },
+];
+const LOG = { 'gym-6': 'skip', 'gym-11': ['move', 1140], 'call-15': null, 'run-15': 'done' };
+const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+function routinesOn(d) {
+  return ROUT.filter((r) => (r.monthDay ? r.monthDay === d : r.days.includes(dow(d)))).map((r) => {
+    const lg = LOG[`${r.id}-${d}`];
+    let st = d < TODAY ? 'done' : 'todo';
+    let t = r.t;
+    if (lg === 'skip') st = 'skip';
+    else if (lg === 'done') st = 'done';
+    else if (Array.isArray(lg)) { t = [lg[1], r.t[1]]; st = d < TODAY ? 'done' : 'todo'; }
+    else if (lg === null) st = 'todo';
+    return { ...r, st, t, moved: Array.isArray(lg) };
+  }).sort((a, b) => (a.t ? a.t[0] : -1) - (b.t ? b.t[0] : -1));
+}
+const TASKS = {
+  3: [['Gửi báo giá khách A', 'q4', W, 'done']],
+  10: [['Nộp hồ sơ thuế', null, L, 'late']],
+  12: [['Họp review sprint', 'web', W, 'done']],
+  13: [['Chốt ngân sách Q1', 'q4', W, 'done']],
+  15: [['Nộp báo cáo quý cho sếp', 'q4', W], ['Đặt vé máy bay', 'dl', L], ['Gọi thợ sửa ống nước', 'nha', L]],
+  16: [['Hoàn thiện slide trình bày', 'q4', W]],
+  17: [['Review thiết kế trang chủ', 'web', W]],
+  18: [['Gửi chị Hà bản nháp', 'q4', W], ['Mua quà sinh nhật mẹ', null, L], ['Đặt bàn nhà hàng', null, L]],
+  20: [['Mua hoa tặng cô giáo', null, L]],
+  24: [['Demo website cho khách', 'web', W]],
+  26: [['Đi Đà Lạt', 'dl', L]], 27: [['Đi Đà Lạt', 'dl', L]], 28: [['Đi Đà Lạt', 'dl', L]],
+  30: [['Đóng phí bảo hiểm xe', null, L]],
+};
+const EVENTS = { 18: ['🎂', 'Sinh nhật mẹ', 'Tròn 60 tuổi · sinh 1966'], 25: ['💍', 'Kỉ niệm cưới ba mẹ', '36 năm · cưới 1990'] };
+const NEXT_EVENTS = { 3: ['🎂', 'Sinh nhật em Vy'] }; // tháng 12
+
+// ---------- Lưới tháng to ----------
+function cellItems(d, showR) {
+  const items = [];
+  if (EVENTS[d]) items.push(`<div class="li ev">${EVENTS[d][0]} <span>${EVENTS[d][1]}</span></div>`);
+  for (const [n, pj, a, st] of TASKS[d] || []) {
+    const c = pj ? PJ[pj][1] : a;
+    items.push(`<div class="li tk ${st || ''}"><i class="c" style="--c:${c}"></i><span>${n}</span></div>`);
+  }
+  if (showR) for (const r of routinesOn(d)) {
+    const mark = r.st === 'done' ? '<span class="ok">✓</span>' : '';
+    items.push(`<div class="li rtl ${r.st === 'skip' ? 'skip' : ''}">${r.t ? `<b>${hm(r.t[0])}</b>` : '↻'} <span>${r.n}</span>${mark}</div>`);
+  }
+  const MAX = 4;
+  if (items.length > MAX + 1) return items.slice(0, MAX).join('') + `<div class="more">+${items.length - MAX} nữa</div>`;
+  return items.join('');
+}
+function monthGrid(sel, showR = true) {
+  let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="w">${w}</div>`).join('');
+  for (let d = 26; d <= 31; d++) h += `<div class="mc mut"><span class="dn">${d}</span></div>`;
+  for (let d = 1; d <= 30; d++) {
+    const cls = ['mc', d === TODAY ? 'td' : '', d === sel ? 'sel' : ''].join(' ');
+    h += `<div class="${cls}"><span class="dn">${d}</span>${cellItems(d, showR)}</div>`;
+  }
+  for (let d = 1; d <= 6; d++) {
+    const ev = NEXT_EVENTS[d] ? `<div class="li ev">${NEXT_EVENTS[d][0]} <span>${NEXT_EVENTS[d][1]}</span></div>` : '';
+    h += `<div class="mc mut"><span class="dn">${d}</span>${ev}</div>`;
+  }
+  return `<div class="mg">${h}</div>`;
+}
+
+const rail = (on = 'up') => `<aside class="rail">
+  <div class="brand"><span class="logo">N</span>DyNAMic</div>
+  <div class="btn-primary">${ic('plus', 16)} Thêm việc</div>
+  ${[['today', 'sun', 'Hôm nay'], ['up', 'cal', 'Sắp tới'], ['pj', 'folder', 'Dự án'], ['set', 'gear', 'Cài đặt']].map(([k, i, l]) => `<div class="nav ${on === k ? 'on' : ''}">${ic(i)} ${l}</div>`).join('')}
+  <div class="area" style="color:var(--area-work)">${ic('brief', 16)} Công việc</div>
+  <div class="pj"><i class="dot" style="--c:${PJ.q4[1]}"></i>Báo cáo Q4</div>
+  <div class="pj"><i class="dot" style="--c:${PJ.web[1]}"></i>Website mới</div>
+  <div class="area" style="color:var(--area-life)">${ic('house', 16)} Cá nhân</div>
+  <div class="pj"><i class="dot" style="--c:${PJ.dl[1]}"></i>Du lịch Đà Lạt</div>
+  <div class="pj"><i class="dot" style="--c:${PJ.nha[1]}"></i>Sửa nhà</div>
+</aside>`;
+
+const upHead = (showR = true) => `<div class="head">
+  <div><div class="lbl">Sắp tới</div><h2>Tháng 11<small>2026</small></h2></div>
+  <div class="right">
+    <span class="today">Hôm nay</span><span class="ibtn">${ic('left', 20)}</span><span class="ibtn">${ic('right', 20)}</span>
+    <span class="sep"></span>
+    <span class="toggle ${showR ? 'on' : ''}"><i></i>Định kì</span>
+    <span class="sep"></span>
+    <span class="gbtn rt">${ic('rep', 16)} Định kì</span>
+    <span class="gbtn ev">🎂 Sự kiện</span>
+    <span class="gbtn">${ic('list', 16)} Lịch cố định</span>
+  </div></div>`;
+
+const areaHead = (k) => {
+  const [name, icon, c] = k === 'w' ? ['Công việc', 'brief', W] : ['Cá nhân', 'house', L];
+  return `<div class="ah" style="--c:${c}"><span class="ic">${ic(icon, 14)}</span>${name}</div>`;
+};
+const trow = ([n, pj, a]) => `<div class="row"><span class="chk"></span><div class="m"><div class="n">${n}</div>${pj ? `<div class="s"><i class="dot" style="--c:${PJ[pj][1]}"></i>${PJ[pj][0]}</div>` : ''}</div></div>`;
+
+function dayPanel(d) {
+  const ts = TASKS[d] || [];
+  const w = ts.filter((t) => t[2] === W), l = ts.filter((t) => t[2] === L);
+  const rs = routinesOn(d);
+  return `<aside class="panel">
+    <div class="ph"><span>Ngày đang chọn</span><span class="ibtn">${ic('x')}</span></div>
+    <div class="pb">
+      <div class="dtitle"><div class="serif">Thứ tư · 18/11</div><small>Còn 3 ngày</small></div>
+      ${EVENTS[d] ? `<div><div class="lbl2"><span>Sự kiện</span></div><div class="evcard"><span class="em">${EVENTS[d][0]}</span><div><b>${EVENTS[d][1]}</b><small>${EVENTS[d][2]}</small></div></div></div>` : ''}
+      <div><div class="lbl2"><span>Lịch định kì</span><span>${rs.length} buổi</span></div>
+        ${rs.map((r) => `<div class="rtcard"><div class="top2"><span style="color:var(--rt)">${ic('rep', 18)}</span><div><b>${r.n}</b><small>${r.rule}</small></div><span class="tm">${hm(r.t[0])}–${hm(r.t[0] + r.t[1])}</span></div>
+          <div class="acts"><span class="act dis">${ic('check', 14)} Đã làm</span><span class="act">${ic('skip', 14)} Bỏ qua buổi này</span><span class="act">${ic('clock', 14)} Đổi giờ</span></div></div>`).join('')}
+      </div>
+      <div><div class="lbl2"><span>Việc</span><span>${ts.length} việc</span></div>
+        ${w.length ? areaHead('w') + w.map(trow).join('') : ''}${l.length ? areaHead('l') + l.map(trow).join('') : ''}
+        <div class="addrow">${ic('plus', 16)} Thêm việc vào ngày này</div>
+      </div>
+    </div></aside>`;
+}
+
+function occPanel(moving) {
+  return `<aside class="panel">
+    <div class="ph"><span style="color:var(--rt)">Lịch định kì</span><span class="ibtn">${ic('x')}</span></div>
+    <div class="pb">
+      <div style="display:flex;gap:10px;align-items:center"><span style="color:var(--rt)">${ic('rep', 22)}</span><div class="serif" style="font-size:22px">Gọi điện cho ba mẹ</div></div>
+      <div class="frow"><span class="chip ron">${ic('cal', 15)} Chủ nhật hằng tuần</span><span class="chip ron">${ic('clock', 15)} 20:00–20:30</span></div>
+      <div class="occ">
+        <div class="h"><b>Hôm nay · CN 15/11</b><span>${moving ? '<s style="opacity:.6;font-weight:400">20:00</s> → 19:00' : '20:00–20:30'}</span></div>
+        <div class="bigbtn pri">${ic('check', 18)} Đã làm</div>
+        <div class="two"><div class="bigbtn sec">${ic('skip', 15)} Bỏ qua buổi này</div><div class="bigbtn sec ${moving ? 'on' : ''}">${ic('clock', 15)} Đổi giờ buổi này</div></div>
+        ${moving ? `<div class="mv">Buổi hôm nay làm lúc <span class="tbox on">19:00</span> đến <span class="tbox">19:30</span></div><div class="hint">Chỉ đổi buổi hôm nay. Các Chủ nhật sau vẫn 20:00. (Trên máy tính có thể kéo khối trên lịch giờ Hôm nay.)</div>` : ''}
+      </div>
+      <div><div class="lbl2"><span>Tháng 11</span><span>2 đã làm · còn 3 buổi</span></div>
+        <div class="mdots">
+          <div><i class="d">✓</i>CN 1</div><div><i class="d">✓</i>CN 8</div><div><i class="t"></i><b style="color:var(--rt)">Hôm nay</b></div><div><i></i>CN 22</div><div><i></i>CN 29</div>
+        </div>
+        <div class="rate" style="margin-top:12px"><i style="width:40%"></i></div>
+        <div class="hint" style="margin-top:6px">Tháng 10: 4/4 buổi · Tháng 9: 3/4 buổi</div>
+      </div>
+      <div><div class="lbl2"><span>Ghi chú</span></div><div class="hint" style="font-size:14px;color:var(--body)">Hỏi ba vụ khám mắt.</div></div>
+    </div>
+    <div class="pf"><b>${ic('edit', 14)} Sửa cả lịch</b><span class="del">Ngừng (lưu trữ)</span></div>
+  </aside>`;
+}
+
+const upDesk = (panel, o = {}) => `<div class="app">${rail()}<main class="main">${upHead(o.showR !== false)}${monthGrid(o.sel ?? 18, o.showR !== false)}</main>${panel}${o.sheet || ''}</div>`;
+
+// ---------- Bảng thêm ----------
+function routineSheet(monthly) {
+  return `<div class="ov"><div class="sheet">
+    <div class="grab"></div>
+    <div class="sh"><span class="serif"><span style="color:var(--rt)">${ic('rep', 20)}</span>Thêm lịch định kì</span><span class="ibtn">${ic('x')}</span></div>
+    <div class="field">${monthly ? 'Đóng tiền nhà' : 'GYM'}<span class="cur"></span></div>
+    <div><div class="flbl">Lặp lại</div><span class="segc"><span class="${monthly ? '' : 'on'}">Các thứ trong tuần</span><span class="${monthly ? 'on' : ''}">Hằng tháng</span></span></div>
+    ${monthly
+      ? `<div class="frow"><span style="color:var(--body)">Vào ngày</span><span class="numbox">5</span><span style="color:var(--body)">mỗi tháng</span><span class="hint">Chọn 29–31 thì tháng thiếu ngày sẽ rơi vào ngày cuối tháng</span></div>`
+      : `<div><div class="days">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => `<span class="${[0, 2, 4].includes(i) ? 'on' : ''}">${d}</span>`).join('')}</div>
+        <div class="quick"><span>Mỗi ngày</span><span>Ngày thường</span><span>Cuối tuần</span></div></div>`}
+    <div><div class="flbl">Giờ</div><div class="frow">
+      ${monthly ? `<span class="chip ron">Cả ngày</span><span class="chip">${ic('clock', 15)} Đặt giờ</span>`
+        : `<span class="chip">Cả ngày</span><span class="tbox on">21:00</span><span style="color:var(--cap)">→</span><span class="tbox">22:00</span><span class="hint">1 tiếng</span>`}
+    </div></div>
+    <div class="frow"><span class="chip">${ic('cal', 15)} Bắt đầu: hôm nay 15/11</span><span class="chip">${ic('edit', 15)} Ghi chú</span></div>
+    <div class="preview">${monthly
+      ? 'Lần tới: <b>Thứ bảy 5/12</b>, rồi T3 5/1, T5 5/2…'
+      : 'Buổi tới: <b>T2 16/11, T4 18/11, T6 20/11</b>… · tháng 11 còn 7 buổi'}</div>
+    <div class="sfoot"><span class="cancel">Hủy</span><span class="save">Lưu</span></div>
+  </div></div>`;
+}
+function eventSheet() {
+  return `<div class="ov"><div class="sheet">
+    <div class="grab"></div>
+    <div class="sh"><span class="serif">🎂 Thêm sự kiện</span><span class="ibtn">${ic('x')}</span></div>
+    <div class="field">Sinh nhật mẹ<span class="cur"></span></div>
+    <div><div class="flbl">Loại</div><div class="frow"><span class="chip eon">🎂 Sinh nhật</span><span class="chip">💍 Kỉ niệm</span><span class="chip">⭐ Khác</span></div></div>
+    <div><div class="flbl">Ngày (dương lịch, lặp lại mỗi năm)</div><div class="frow">
+      <span style="color:var(--cap)">Ngày</span><span class="numbox">18</span><span style="color:var(--cap)">Tháng</span><span class="numbox">11</span>
+      <span style="color:var(--cap);margin-left:8px">Năm sinh</span><span class="numbox">1966</span><span class="hint">không bắt buộc · để tính tuổi</span></div></div>
+    <div><div class="flbl">Báo trước ở trang Hôm nay</div><div class="frow"><span class="chip">Đúng ngày</span><span class="chip">3 ngày</span><span class="chip eon">7 ngày</span><span class="chip">14 ngày</span></div></div>
+    <div class="preview">Năm nay mẹ <b>tròn 60 tuổi</b> · Thứ tư 18/11 · <b>còn 3 ngày</b></div>
+    <div class="sfoot"><span class="cancel">Hủy</span><span class="save">Lưu</span></div>
+  </div></div>`;
+}
+
+// ---------- Quản lý ----------
+function manage() {
+  const rr = [
+    ['GYM', 'T2, T4, T6 · 21:00–22:00', 5, 1, 13, '5 đã làm · 1 bỏ qua'],
+    ['Chạy bộ', 'Chủ nhật · 5:00–6:00', 3, 0, 5, '3 đã làm'],
+    ['Gọi điện cho ba mẹ', 'Chủ nhật · 20:00–20:30', 2, 0, 5, '2 đã làm'],
+    ['Đóng tiền nhà', 'Ngày 5 hằng tháng · cả ngày', 1, 0, 1, 'Đã làm'],
+  ];
+  const ee = [
+    ['🎂', 'Sinh nhật mẹ', '18/11 · tròn 60 tuổi', 'còn 3 ngày'],
+    ['💍', 'Kỉ niệm cưới ba mẹ', '25/11 · 36 năm', 'còn 10 ngày'],
+    ['🎂', 'Sinh nhật em Vy', '03/12 · 24 tuổi', 'còn 18 ngày'],
+    ['🎂', 'Sinh nhật ba', '14/02 · 63 tuổi', 'còn 91 ngày'],
+    ['⭐', 'Ngày giỗ ông nội', '09/04 · dương lịch', 'còn 145 ngày'],
+  ];
+  return `<div class="app">${rail()}<main class="main">
+    <div class="head"><div><div class="lbl">‹ Sắp tới</div><h2>Lịch cố định</h2></div>
+      <div class="right"><span class="gbtn rt">${ic('plus', 16)} Định kì</span><span class="gbtn ev">${ic('plus', 16)} Sự kiện</span></div></div>
+    <div class="mgmt">
+      <div><h3><span style="color:var(--rt)">${ic('rep', 20)}</span>Lịch định kì<small>Tháng 11</small></h3>
+        ${rr.map(([n, s, d, sk, tot, lb]) => `<div class="mrow"><span class="ico r">${ic('rep', 18)}</span><div class="m"><b>${n}</b><small>${s}</small></div>
+          <div class="r2">${lb} <span style="color:var(--cap)">/ ${tot}</span><div class="rate"><i style="width:${(d / tot) * 100}%"></i><i style="width:${(sk / tot) * 100}%;opacity:.35"></i></div></div></div>`).join('')}
+        <div class="folded">▸ Đã ngừng (1): Học tiếng Anh T3-T5</div>
+      </div>
+      <div><h3>🎂 Sự kiện quan trọng<small>Gần nhất trước</small></h3>
+        ${ee.map(([e, n, s, r]) => `<div class="mrow"><span class="ico e">${e}</span><div class="m"><b>${n}</b><small>${s}</small></div><div class="r2"><b>${r}</b></div></div>`).join('')}
+      </div>
+    </div></main></div>`;
+}
+
+// ---------- Hôm nay (máy tính) ----------
+function todayDesk() {
+  const HH = 58, PAD = 12;
+  const col = (from, to, blocks, now) => {
+    let h = '';
+    for (let i = from; i <= to; i++) h += `<div class="hr" style="top:${(i - from) * HH + PAD}px"><span>${String(i).padStart(2, '0')}:00</span></div>`;
+    for (const b of blocks) {
+      const top = (b.s / 60 - from) * HH + PAD + 1, hgt = (b.d / 60) * HH - 3;
+      if (b.r) h += `<div class="blk rb ${b.done ? 'dn' : ''}" style="top:${top}px;height:${hgt}px">${b.done ? ok() : '<span class="chk r"></span>'}<div style="min-width:0;flex:1"><b>↻ ${b.n}</b><small>${hm(b.s)}–${hm(b.s + b.d)} · định kì${b.done ? ' · đã làm' : ''}</small></div></div>`;
+      else h += `<div class="blk" style="--c:${b.c};top:${top}px;height:${hgt}px"><span class="chk"></span><div style="min-width:0;flex:1"><b>${b.n}</b><small>${hm(b.s)}–${hm(b.s + b.d)}</small></div></div>`;
+    }
+    if (now) h += `<div class="nowline" style="top:${(now / 60 - from) * HH + PAD}px"></div>`;
+    return `<div class="tlb">${h}</div>`;
+  };
+  const left = [
+    { r: 1, n: 'Chạy bộ', s: 300, d: 60, done: 1 },
+    { n: 'Họp team sprint planning', s: 570, d: 60, c: W },
+    { n: 'Nộp báo cáo quý cho sếp', s: 630, d: 90, c: W },
+    { n: 'Gọi thợ sửa ống nước', s: 720, d: 60, c: L },
+  ];
+  const right = [
+    { n: 'Review thiết kế trang chủ', s: 840, d: 120, c: W },
+    { n: 'Đặt vé máy bay', s: 1140, d: 60, c: L },
+    { r: 1, n: 'Gọi điện cho ba mẹ', s: 1200, d: 30 },
+  ];
+  const lrow = (n, pj, plan) => `<div class="lrow"><span class="chk"></span><div class="m"><div class="n">${n}</div><div class="s">${plan ? `<span class="plan">🕑 ${plan}</span>` : ''}${pj ? `<span><i class="dot" style="--c:${PJ[pj][1]}"></i> ${PJ[pj][0]}</span>` : ''}</div></div></div>`;
+  const lah = (k) => { const [n, i, c] = k === 'w' ? ['Công việc', 'brief', W] : ['Cá nhân', 'house', L]; return `<div class="lah" style="--c:${c}"><span class="ic">${ic(i, 16)}</span>${n}</div>`; };
+  return `<div class="app">${rail('today')}<main class="main">
+    <div class="head" style="padding-bottom:8px"><div><div class="lbl">Chủ nhật, 15/11</div><h2>Chào <span class="hl">buổi sáng</span>, Kiệt</h2></div></div>
+    <div class="sum"><div class="ring"><span>3/8</span></div><div><div class="big">Còn 5 việc</div><div class="sm">Đã xong 3</div></div></div>
+    <div class="evbar"><span class="em">🎂</span><span>Còn <b>3 ngày</b> nữa là <b>sinh nhật mẹ</b> · tròn 60 tuổi (Thứ tư 18/11)</span><span class="lnk">＋ Thêm việc chuẩn bị</span><span class="x">${ic('x', 16)}</span></div>
+    <div class="cols">
+      <div>${lah('w')}${lrow('Nộp báo cáo quý cho sếp', 'q4', '10:30–12:00')}${lrow('Họp team sprint planning', 'web', '9:30–10:30')}${lrow('Review thiết kế trang chủ', 'web', '14:00–16:00')}${lrow('Trả lời email khách hàng')}
+        ${lah('l')}${lrow('Đặt vé máy bay', 'dl', '19:00–20:00')}${lrow('Gọi thợ sửa ống nước', 'nha', '12:00–13:00')}${lrow('Mua quà sinh nhật mẹ')}</div>
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <div class="tlh"><span class="serif">Lịch giờ hôm nay</span><small><span class="lg"><i style="--c:var(--area-work)"></i>Công việc</span><span class="lg"><i style="--c:var(--area-life)"></i>Cá nhân</span><span class="lg"><i class="h"></i>Định kì</span></small></div>
+        <div class="tl2" style="flex:1;min-height:0">${col(4, 14, left, 580)}${col(14, 24, right)}</div>
+      </div>
+    </div></main></div>`;
+}
+
+// ---------- iPhone ----------
+function phone(sheet) {
+  let g = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w) => `<div class="w">${w}</div>`).join('');
+  for (let d = 26; d <= 31; d++) g += `<div class="d mut"><span>${d}</span></div>`;
+  for (let d = 1; d <= 30; d++) {
+    const dots = [];
+    if (EVENTS[d]) dots.push('var(--ev)');
+    const ts = TASKS[d] || [];
+    if (ts.some((t) => t[3] === 'late')) dots.push('var(--oxblood)');
+    else if (ts.some((t) => !t[3])) dots.push('var(--teal)');
+    if (routinesOn(d).length) dots.push('var(--rt)');
+    g += `<div class="d ${d === 18 ? 'on' : ''} ${d === TODAY ? 'td' : ''}"><span>${d}</span><div class="dots">${dots.map((c) => `<i style="--c:${c}"></i>`).join('')}</div></div>`;
+  }
+  for (let d = 1; d <= 6; d++) g += `<div class="d mut"><span>${d}</span></div>`;
+  const r = routinesOn(18)[0];
+  return `<div class="app"><main class="main">
+    <div class="head" style="padding:16px 16px 8px"><div><div class="lbl">Sắp tới</div><h2>Tháng 11<small>2026</small></h2></div>
+      <div class="right" style="gap:0"><span class="toggle on" title="Hiện định kì"><i></i></span><span class="today">Hôm nay</span><span class="ibtn">${ic('left', 20)}</span><span class="ibtn">${ic('right', 20)}</span></div></div>
+    <div class="pcal"><div class="g">${g}</div></div>
+    <div class="hscroll"><span class="gbtn rt">${ic('plus', 15)} Định kì</span><span class="gbtn ev">${ic('plus', 15)} Sự kiện</span><span class="gbtn">${ic('list', 15)} Lịch cố định</span></div>
+    <div class="plist">
+      <div><div class="lbl2"><span>Thứ tư · 18/11</span><span>còn 3 ngày</span></div>
+        <div class="evcard"><span class="em">🎂</span><div><b>Sinh nhật mẹ</b><small>Tròn 60 tuổi</small></div></div></div>
+      <div class="rtcard"><div class="top2"><span style="color:var(--rt)">${ic('rep', 18)}</span><div><b>${r.n}</b><small>${r.rule}</small></div><span class="tm">21:00–22:00</span></div></div>
+      <div>${(TASKS[18]).slice(0, 2).map(trow).join('')}</div>
+    </div></main>
+    <div class="fab">${ic('plus', 24)}</div>
+    <div class="bnav">${[['sun', 'Hôm nay'], ['cal', 'Sắp tới', 1], ['folder', 'Dự án'], ['gear', 'Cài đặt']].map(([i, l, on]) => `<div class="${on ? 'on' : ''}">${ic(i, 22)}${l}</div>`).join('')}</div>
+    ${sheet || ''}</div>`;
+}
+
+const FRAMES = {
+  a: {
+    tab: '1 · Sắp tới (máy tính)', w: 1440, h: 900,
+    note: '<b>Lưới tháng to, mỗi ô ghi chữ.</b> Thứ tự trong ô: <b>sự kiện</b> (nền vàng nhạt, icon 🎂/💍) → <b>việc</b> (vòng nhỏ màu project / khu vực; việc quá hạn chữ đỏ; đã xong gạch ngang) → <b>lịch định kì</b> (chữ màu định kì, có giờ; ✓ = đã làm, gạch ngang = bỏ qua). Ô tràn thì hiện “+n nữa”.<ul><li>Cột phải là <b>ngày đang chọn</b> (thay cho danh sách dưới lịch như bây giờ): Sự kiện · Lịch định kì · Việc (chia Công việc / Cá nhân) · Thêm việc vào ngày này.</li><li>Ngày trong tương lai: nút “Đã làm” mờ (chỉ bấm được từ hôm đó), vẫn bỏ qua / đổi giờ trước được.</li><li>Đầu trang: công tắc <b>Định kì</b> (ẩn/hiện), nút <b>+ Định kì</b>, <b>+ Sự kiện</b>, <b>Lịch cố định</b> (xem/sửa tất cả). “Thêm việc” chung vẫn ở cột trái như cũ.</li><li>Kéo việc sang ô ngày khác để đổi hạn: có thể làm sau (Phase 3), chưa nằm trong đợt này.</li></ul>',
+    html: () => upDesk(dayPanel(18)),
+  },
+  b: {
+    tab: '2 · Ẩn định kì', w: 1440, h: 900,
+    note: '<b>Tắt công tắc “Định kì” thì các dòng GYM / chạy bộ / gọi điện biến khỏi lưới</b>, chỉ còn việc + sự kiện, nhìn gọn khi lên kế hoạch. App nhớ lựa chọn này. Cột phải vẫn luôn hiện lịch định kì của ngày đang chọn.',
+    html: () => upDesk(dayPanel(18), { showR: false }),
+  },
+  c: {
+    tab: '3 · Thêm định kì (theo thứ)', w: 1440, h: 900,
+    note: '<b>Bảng thêm lịch định kì</b> (mở bằng nút “+ Định kì”). Chọn các thứ (có lối tắt Mỗi ngày / Ngày thường / Cuối tuần), giờ bắt đầu → kết thúc (hoặc Cả ngày). Ô xem trước cho biết các buổi tới. Nếu đang chọn một ngày trên lịch thì thứ của ngày đó được chọn sẵn.',
+    html: () => upDesk(dayPanel(18), { sheet: routineSheet(false) }),
+  },
+  d: {
+    tab: '3b · Thêm định kì (hằng tháng)', w: 1440, h: 900,
+    note: '<b>Chuyển sang “Hằng tháng”</b>: chọn ngày trong tháng (vd. ngày 5 đóng tiền nhà). Chọn 29, 30, 31 thì tháng nào thiếu ngày sẽ rơi vào ngày cuối tháng. Lịch định kì cả ngày hiện ở đầu phần định kì trong ô, không chiếm chỗ trên lịch giờ (chỉ hiện ở dải “cả ngày” của Hôm nay).',
+    html: () => upDesk(dayPanel(18), { sheet: routineSheet(true) }),
+  },
+  e: {
+    tab: '4 · Thêm sự kiện', w: 1440, h: 900,
+    note: '<b>Bảng thêm sự kiện</b> (nút “+ Sự kiện”). Loại: 🎂 Sinh nhật / 💍 Kỉ niệm / ⭐ Khác (giỗ, ngày lễ riêng…). Chỉ dương lịch, tự lặp mỗi năm. Nhập năm (không bắt buộc) thì app ghi “tròn 60 tuổi” / “36 năm”. Báo trước mặc định 7 ngày, đổi được từng sự kiện.',
+    html: () => upDesk(dayPanel(18), { sheet: eventSheet() }),
+  },
+  f: {
+    tab: '5 · Bấm vào 1 buổi định kì', w: 1440, h: 900,
+    note: '<b>Bấm dòng định kì trong lưới (hoặc khối trên lịch giờ Hôm nay) → cột phải hiện chi tiết buổi đó.</b><ul><li><b>Đã làm</b> (nút lớn). <b>Bỏ qua buổi này</b>: không tính là thiếu, buổi bị gạch trên lịch. <b>Đổi giờ buổi này</b>: hiện ô giờ ngay bên dưới (xem tab 5b).</li><li>Phần <b>Tháng 11</b>: các buổi trong tháng (✓ đã làm, vòng đậm = hôm nay, vòng nét đứt = bỏ qua) + “2 đã làm · còn 3 buổi”; dưới là vài tháng trước.</li><li>Cuối cột: <b>Sửa cả lịch</b> (đổi thứ / giờ cho mọi buổi sau) và <b>Ngừng</b> (lưu trữ, giữ lịch sử).</li></ul>',
+    html: () => upDesk(occPanel(false), { sel: 15 }),
+  },
+  g: {
+    tab: '5b · Đổi giờ 1 buổi', w: 1440, h: 900,
+    note: '<b>Đổi giờ riêng buổi hôm nay</b> từ 20:00 sang 19:00. Các tuần sau không đổi. Trên máy tính cũng có thể kéo khối định kì trên lịch giờ Hôm nay để dời (giống kéo việc).',
+    html: () => upDesk(occPanel(true), { sel: 15 }),
+  },
+  h: {
+    tab: '6 · Lịch cố định (quản lý)', w: 1440, h: 900,
+    note: '<b>Trang xem / sửa tất cả</b> (nút “Lịch cố định”). Trái: các lịch định kì, mỗi dòng có tỷ lệ tháng này (“5 đã làm · 1 bỏ qua / 13”, thanh đậm = đã làm, nhạt = bỏ qua). Phải: sự kiện xếp theo ngày gần nhất, ghi “còn n ngày”. Bấm một dòng để sửa. Lịch đã ngừng gập ở cuối.',
+    html: manage,
+  },
+  i: {
+    tab: '7 · Hôm nay (máy tính)', w: 1440, h: 900,
+    note: '<b>Hôm nay có thêm 2 thứ:</b><ul><li><b>Dòng báo sự kiện</b> khi còn ≤ 7 ngày (hoặc số ngày bạn đặt): “Còn 3 ngày nữa là sinh nhật mẹ”. Có nút <b>＋ Thêm việc chuẩn bị</b> (tạo nhanh việc “Mua quà sinh nhật mẹ” có hạn trước ngày đó) và × để ẩn tới hôm sau. Đúng ngày thì ghi “Hôm nay là sinh nhật mẹ 🎉”.</li><li><b>Khối định kì</b> trên lịch giờ: nền sọc màu định kì, có ↻. Bấm vòng tròn = Đã làm (chạy bộ 5:00 đã làm thì gạch). Kéo khối để đổi giờ riêng buổi hôm nay. Định kì <b>không</b> vào danh sách việc bên trái, không làm tăng “Còn 5 việc”.</li></ul>',
+    html: todayDesk,
+  },
+  j: {
+    tab: '8 · iPhone · Sắp tới', w: 390, h: 844, phone: 1,
+    note: '<b>iPhone giữ lịch nhỏ có chấm</b>, mỗi ngày tối đa 3 chấm: vàng = sự kiện, teal/đỏ = việc (đỏ khi quá hạn), màu định kì = có lịch định kì (ẩn khi tắt công tắc). Dưới lịch là hàng nút <b>+ Định kì · + Sự kiện · Lịch cố định · công tắc</b>, rồi ngày đang chọn: sự kiện, định kì, việc. Bảng thêm trượt từ dưới lên như bảng thêm việc.',
+    html: () => phone(),
+  },
+};
+
+let cur = 'a';
+const tabs = document.getElementById('tabs');
+const tools = document.getElementById('tools');
+function render() {
+  const f = FRAMES[cur];
+  tabs.innerHTML = Object.entries(FRAMES).map(([k, v]) => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">${v.tab}</button>`).join('') + '<button id="theme">◐ Sáng / Tối</button>';
+  tools.innerHTML = 'Màu định kì:' + Object.entries(RT).map(([k, [n, l]]) => `<button class="${k === rtKey ? 'on' : ''}" data-rt="${k}"><i class="sw" style="--c:${l}"></i>${k.toUpperCase()} · ${n}</button>`).join('');
+  document.getElementById('note').innerHTML = f.note;
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `<div class="size">Khung ${f.w}×${f.h}px</div><div class="wrap"><div class="scaler"><div class="frame ${f.phone ? 'phone' : ''}" style="width:${f.w + 16}px;height:${f.h + 16}px">${f.html()}</div></div></div>`;
+  fit();
+}
+function fit() {
+  const f = FRAMES[cur];
+  const avail = document.getElementById('stage').clientWidth - 32;
+  const s = Math.min(1, avail / (f.w + 16));
+  document.querySelector('.scaler').style.transform = `scale(${s})`;
+  document.querySelector('.wrap').style.height = (f.h + 16) * s + 'px';
+}
+document.querySelector('.top').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'theme') { document.documentElement.classList.toggle('dark'); return; }
+  if (b.dataset.rt) { rtKey = b.dataset.rt; setRt(); render(); return; }
+  if (b.dataset.k) { cur = b.dataset.k; render(); }
+});
+addEventListener('resize', fit);
+setRt();
+render();
+</script>
+</body>
+</html>

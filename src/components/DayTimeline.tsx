@@ -1,7 +1,10 @@
-import { X } from 'lucide-react'
+import { Check, Repeat, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useAreas, useProjects } from '../lib/api'
+import { useAreas, useProjects, useRoutineLogs, useRoutines } from '../lib/api'
+import { useRoutineActions } from '../lib/routineActions'
+import { indexLogs, occurrencesOn, type Occurrence } from '../lib/routines'
+import { useOpenRoutine } from '../lib/useSchedule'
 import { useTaskActions } from '../lib/actions'
 import { isDueToday } from '../lib/dates'
 import { areaColor, areaIdOf, areaKind } from '../lib/groups'
@@ -41,7 +44,17 @@ function blockColor(t: Task, areas: Area[] | undefined, projects: Project[] | un
 const GUTTER = 52 // cột nhãn giờ bên trái mỗi cột
 const MIN_HP = 40 // chiều cao tối thiểu của 1 giờ; thấp hơn thì cho cuộn
 
-type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; offset: number; moved: boolean; value: number }
+type Drag = {
+  id: string
+  /** khối việc hay khối định kì (định kì chỉ kéo để dời giờ riêng buổi hôm nay) */
+  kind: 'task' | 'routine'
+  mode: 'move' | 'resize'
+  x0: number
+  y0: number
+  offset: number
+  moved: boolean
+  value: number
+}
 
 /**
  * Lịch giờ của hôm nay.
@@ -59,6 +72,18 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
   const scroller = useRef<HTMLDivElement>(null)
   const [avail, setAvail] = useState(0)
   const [drag, setDrag] = useState<Drag | null>(null)
+  const openR = useOpenRoutine()
+  const ractions = useRoutineActions()
+  const { data: routines } = useRoutines()
+  const { data: logs } = useRoutineLogs()
+  // lịch định kì hôm nay: có giờ → khối trên lịch; cả ngày → dải nhỏ phía trên
+  const occ = occurrencesOn(routines, indexLogs(logs), now)
+  const timedOcc = occ.filter((o) => o.start != null)
+  const allDayOcc = occ.filter((o) => o.start == null)
+  const occSpan = (o: Occurrence) =>
+    drag?.kind === 'routine' && drag.id === o.routine.id && drag.moved
+      ? { s: drag.value, e: drag.value + o.duration }
+      : { s: o.start!, e: o.start! + o.duration }
 
   const cols: TimeCol[] = interactive ? TWO_COLS : ONE_COL
   const span = cols[0].to - cols[0].from
@@ -84,7 +109,7 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
   const planned = tasks.filter(isPlannedToday)
   const plannedIds = new Set(planned.map((t) => t.id))
   const span0 = (t: Task) => {
-    if (drag?.id === t.id && drag.moved) {
+    if (drag?.kind === 'task' && drag.id === t.id && drag.moved) {
       return drag.mode === 'move'
         ? { s: drag.value, e: drag.value + planMinutes(t) }
         : { s: startMinute(t), e: startMinute(t) + drag.value }
@@ -99,20 +124,26 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
   // useLayoutEffect: gắn ngay sau khi bấm xuống, kịp bắt cú nhả chuột của một lần bấm nhanh
   useLayoutEffect(() => {
     if (!drag) return
-    const task = planned.find((t) => t.id === drag.id)
+    const task = drag.kind === 'task' ? planned.find((t) => t.id === drag.id) : undefined
+    const o = drag.kind === 'routine' ? timedOcc.find((x) => x.routine.id === drag.id) : undefined
+    const item = task ? { start: startMinute(task), duration: planMinutes(task) } : o ? { start: o.start!, duration: o.duration } : null
     const move = (e: PointerEvent) => {
       if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return
       const raw = timelinePoint(e.clientX, e.clientY)
-      if (raw == null || !task) return setDrag({ ...drag, moved: true })
-      const s0 = startMinute(task)
+      if (raw == null || !item) return setDrag({ ...drag, moved: true })
       const value =
         drag.mode === 'move'
-          ? clampStart(Math.round((raw - drag.offset) / STEP) * STEP, planMinutes(task))
-          : Math.max(STEP, Math.min(Math.round(raw / STEP) * STEP - s0, DAY_END * 60 - s0))
+          ? clampStart(Math.round((raw - drag.offset) / STEP) * STEP, item.duration)
+          : Math.max(STEP, Math.min(Math.round(raw / STEP) * STEP - item.start, DAY_END * 60 - item.start))
       if (value !== drag.value || !drag.moved) setDrag({ ...drag, moved: true, value })
     }
     const up = () => {
       setDrag(null)
+      if (o) {
+        if (!drag.moved) return openR.open(o.routine.id, o.date)
+        if (drag.value !== o.start) ractions.move(o, drag.value)
+        return
+      }
       if (!task) return
       if (!drag.moved) return drag.mode === 'move' ? open(task.id) : undefined
       if (drag.mode === 'move' && drag.value !== startMinute(task)) actions.plan(task, drag.value)
@@ -136,6 +167,7 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
     const raw = timelinePoint(e.clientX, e.clientY) ?? startMinute(t)
     setDrag({
       id: t.id,
+      kind: 'task',
       mode,
       x0: e.clientX,
       y0: e.clientY,
@@ -145,12 +177,37 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
     })
   }
 
+  const startRoutineDrag = (o: Occurrence) => (e: ReactPointerEvent) => {
+    if (!interactive || e.button !== 0) return
+    if ((e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
+    e.stopPropagation()
+    const raw = timelinePoint(e.clientX, e.clientY) ?? o.start!
+    setDrag({ id: o.routine.id, kind: 'routine', mode: 'move', x0: e.clientX, y0: e.clientY, offset: raw - o.start!, moved: false, value: o.start! })
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {header && (
         <div className="flex items-baseline justify-between gap-3 border-b border-rule px-5 pt-4 pb-2.5">
           <h2 className="font-serif text-lg font-normal">Lịch giờ hôm nay</h2>
           {interactive && <span className="text-xs text-cap">Kéo việc từ bên trái vào ô giờ</span>}
+        </div>
+      )}
+      {allDayOcc.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-rule px-4 py-2 text-xs text-cap">
+          Cả ngày:
+          {allDayOcc.map((o) => (
+            <button
+              key={o.routine.id}
+              onClick={() => openR.open(o.routine.id, o.date)}
+              className={cn('rt-stripes inline-flex min-h-8 items-center gap-1 rounded-full border border-rt/40 px-2.5 text-sm font-medium text-rt', o.status !== 'todo' && 'opacity-60')}
+            >
+              <Repeat size={13} />
+              <span className={cn(o.status === 'skipped' && 'line-through')}>{o.routine.name}</span>
+              {o.status === 'done' && <Check size={13} strokeWidth={3} />}
+            </button>
+          ))}
         </div>
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
@@ -191,7 +248,16 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
                 .filter((g) => g.col === ci)
                 .map((g) => ({ t, g }))
             })
-            const layout = layoutBlocks(items.map(({ t, g }) => ({ id: t.id, start: g.s, end: g.e })))
+            const rItems = timedOcc.flatMap((o) => {
+              const { s, e } = occSpan(o)
+              return segments(s, e, cols)
+                .filter((g) => g.col === ci)
+                .map((g) => ({ o, g }))
+            })
+            const layout = layoutBlocks([
+              ...items.map(({ t, g }) => ({ id: t.id, start: g.s, end: g.e })),
+              ...rItems.map(({ o, g }) => ({ id: `r:${o.routine.id}`, start: g.s, end: g.e })),
+            ])
             const ghost = hover ? segments(hover.minute, hover.minute + hover.duration, cols).find((g) => g.col === ci) : undefined
             const hours = []
             for (let h = col.from; h <= col.to; h++) hours.push(h)
@@ -241,6 +307,23 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
                     range={span0(t)}
                     onOpen={() => open(t.id)}
                     onDown={(mode) => startDrag(t, mode)}
+                  />
+                ))}
+
+                {rItems.map(({ o, g }) => (
+                  <RoutineBlock
+                    key={`r:${o.routine.id}`}
+                    o={o}
+                    seg={g}
+                    col={col}
+                    hp={hp}
+                    pos={layout.get(`r:${o.routine.id}`) ?? { col: 0, cols: 1 }}
+                    interactive={interactive}
+                    dragging={drag?.kind === 'routine' && drag.id === o.routine.id && drag.moved}
+                    range={occSpan(o)}
+                    onOpen={() => openR.open(o.routine.id, o.date)}
+                    onDown={startRoutineDrag(o)}
+                    onToggle={() => (o.status === 'todo' ? ractions.done(o) : ractions.reset(o))}
                   />
                 ))}
 
@@ -377,6 +460,82 @@ function Block({
           )}
         </>
       )}
+    </div>
+  )
+}
+
+/** Khối một buổi định kì: nền sọc màu đất nung, ↻; vòng tròn = Đã làm; kéo để dời giờ riêng buổi hôm nay. */
+function RoutineBlock({
+  o,
+  seg,
+  col,
+  hp,
+  pos,
+  interactive,
+  dragging,
+  range,
+  onOpen,
+  onDown,
+  onToggle,
+}: {
+  o: Occurrence
+  seg: { s: number; e: number; first: boolean; last: boolean }
+  col: TimeCol
+  hp: number
+  pos: { col: number; cols: number }
+  interactive: boolean
+  dragging: boolean
+  range: { s: number; e: number }
+  onOpen: () => void
+  onDown: (e: ReactPointerEvent) => void
+  onToggle: () => void
+}) {
+  const done = o.status === 'done'
+  const skipped = o.status === 'skipped'
+  const h = ((seg.e - seg.s) / 60) * hp - 3
+  const short = h < 36
+  const width = `calc((100% - ${GUTTER + 8}px) / ${pos.cols})`
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      title="Lịch định kì"
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      onClick={interactive ? undefined : onOpen}
+      onPointerDown={onDown}
+      className={cn(
+        'rt-stripes group @container absolute flex gap-2 overflow-hidden border-l-[3px] border-rt pr-1.5 pl-2 text-left select-none',
+        seg.first ? 'rounded-t-[10px]' : 'border-t border-dashed',
+        seg.last ? 'rounded-b-[10px]' : '',
+        short ? 'items-center py-0' : 'items-start py-1',
+        interactive && (dragging ? 'z-20 cursor-grabbing shadow-lg' : 'cursor-grab'),
+        (done || skipped) && 'opacity-60',
+      )}
+      style={{ top: yIn(seg.s, col, hp) + 1, height: h, left: `calc(${GUTTER + 4}px + ${width} * ${pos.col})`, width: `calc(${width} - 4px)` }}
+    >
+      <button
+        type="button"
+        aria-label={done ? 'Bỏ đánh dấu đã làm' : 'Đã làm'}
+        aria-pressed={done}
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggle()
+        }}
+        className="-m-2 flex shrink-0 items-center justify-center p-2"
+      >
+        <span className={cn('flex size-4 items-center justify-center rounded-full border-[1.8px] border-rt', done ? 'bg-rt text-canvas' : 'bg-canvas')}>
+          {done && <Check size={10} strokeWidth={3.5} />}
+        </span>
+      </button>
+      <div className={cn('min-w-0 flex-1', short && 'flex items-center gap-2')}>
+        <div className={cn('truncate text-sm font-medium', short && 'flex-1', (done || skipped) && 'text-cap line-through')}>
+          {seg.first ? '↻ ' : '↳ '}
+          {o.routine.name}
+        </div>
+        <div className={cn('num shrink-0 truncate text-xs text-cap', short && 'hidden @[230px]:block')}>
+          {clock(range.s)}–{clock(range.e)} · {skipped ? 'bỏ qua' : done ? 'đã làm' : o.moved ? 'đã đổi giờ' : 'định kì'}
+        </div>
+      </div>
     </div>
   )
 }

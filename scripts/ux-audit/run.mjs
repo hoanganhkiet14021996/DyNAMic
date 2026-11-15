@@ -253,7 +253,7 @@ for (const p of personas) {
   await page.screenshot({ path: join(out, 'screens', `${p.id}-end.png`) })
 
   // gom chữ hiển thị để đối chiếu nhu cầu
-  for (const tab of ['Hôm nay', 'Sắp tới', 'Dự án', 'Cài đặt']) {
+  for (const tab of ['Hôm nay', 'Lịch', 'Dự án', 'Cài đặt']) {
     try {
       await h.goTab(tab)
       await sleep(400)

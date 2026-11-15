@@ -8,6 +8,9 @@ import { DayTimeline } from '../components/DayTimeline'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState, FoldedDone, SortableTaskRows, TaskRows } from '../components/TaskGroup'
 import { TaskPanel } from '../components/TaskSheet'
+import { RoutinePanel } from '../components/RoutinePanel'
+import { useHasOpenRoutine } from '../lib/useCurrentOccurrence'
+import { EventBanner } from '../components/ScheduleBits'
 import { useCurrentTask } from '../lib/useCurrentTask'
 import { TodayMatrix } from '../components/TodayMatrix'
 import { ProgressRing } from '../components/ui/ProgressRing'
@@ -54,6 +57,7 @@ export function TodayPage() {
   const { data: projects } = useProjects()
   const { data: areas } = useAreas()
   const { task: openTask } = useCurrentTask()
+  const routineOpen = useHasOpenRoutine()
 
   const name = displayName(session?.user)
   const phrase = greetingPhrase(now)
@@ -99,6 +103,7 @@ export function TodayPage() {
           </div>
         </div>
       )}
+      <EventBanner className="px-5 pb-3" />
     </>
   )
 
@@ -190,9 +195,9 @@ export function TodayPage() {
               <span className="hl">Xong hết rồi</span>!
             </>
           }
-          action={{ to: '/upcoming', label: 'Xem việc sắp tới' }}
+          action={{ to: '/upcoming', label: 'Mở Lịch' }}
         >
-          Hôm nay không còn việc nào. Nghỉ một chút, hoặc kéo một việc từ Sắp tới sang.
+          Hôm nay không còn việc nào. Nghỉ một chút, hoặc kéo một việc từ Lịch sang.
         </EmptyState>
       )}
       {view !== 'time' && empty && sum.done === 0 && (
@@ -221,7 +226,7 @@ export function TodayPage() {
       <div className="grid min-h-0 flex-1 grid-cols-2 border-t border-rule">
         <div className="min-h-0 overflow-y-auto pt-3 pb-16">{body}</div>
         <div className="min-h-0 border-l border-rule">
-          {openTask ? <TaskPanel /> : <DayTimeline tasks={roots} interactive />}
+          {openTask ? <TaskPanel /> : routineOpen ? <RoutinePanel /> : <DayTimeline tasks={roots} interactive />}
         </div>
       </div>
     </div>

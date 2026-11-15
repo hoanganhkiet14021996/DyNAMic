@@ -9,7 +9,8 @@ import { cloudConfigured } from './lib/supabase'
 import { DonePage, InboxPage } from './pages/ListPages'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { TodayPage } from './pages/TodayPage'
-import { UpcomingPage } from './pages/UpcomingPage'
+import { CalendarPage } from './pages/CalendarPage'
+import { SchedulePage } from './pages/SchedulePage'
 import { AreaPage, ProjectPage } from './pages/ProjectPages'
 import { SettingsPage } from './pages/SettingsPage'
 
@@ -65,7 +66,8 @@ function SignedIn({ userId }: { userId: string }) {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/today" element={<TodayPage />} />
-          <Route path="/upcoming" element={<UpcomingPage />} />
+          <Route path="/upcoming" element={<CalendarPage />} />
+          <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/done" element={<DonePage />} />

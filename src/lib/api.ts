@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { subDays } from 'date-fns'
 import { supabase } from './supabase'
-import type { Area, Project, Tag, Task, TaskInput } from './types'
+import type { Area, LifeEvent, LifeEventInput, Project, Routine, RoutineInput, RoutineLog, Tag, Task, TaskInput } from './types'
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -13,6 +13,9 @@ const keys = {
   projects: ['projects'] as QueryKey,
   tags: ['tags'] as QueryKey,
   tasks: ['tasks'] as QueryKey,
+  routines: ['routines'] as QueryKey,
+  logs: ['routine-logs'] as QueryKey,
+  events: ['events'] as QueryKey,
 }
 
 // ---------- Lần đăng nhập đầu ----------
@@ -280,5 +283,108 @@ export function useRestoreTasks() {
       if (links.length) must(await supabase.from('dyn_task_tags').insert(links))
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.tasks }),
+  })
+}
+
+// ---------- Lịch định kì + sự kiện (trang Lịch) ----------
+
+/** Lỗi do chưa chạy SQL mới (thiếu cột / bảng) → câu báo dễ hiểu. */
+export function schemaHint(e: unknown) {
+  const msg = e instanceof Error ? e.message : String(e)
+  return /column|relation|schema cache|does not exist|dyn_events/i.test(msg)
+    ? 'Cần chạy đoạn SQL mới (lịch định kì + sự kiện) trên Supabase.'
+    : msg
+}
+
+export function useRoutines() {
+  return useQuery({
+    queryKey: keys.routines,
+    queryFn: async () =>
+      must(await supabase.from('dyn_habits').select('*').order('sort_order').order('created_at')) as Routine[],
+  })
+}
+
+/** Nhật ký các buổi: từ 120 ngày trước (đủ cho tỷ lệ vài tháng) tới tương lai (bỏ qua / đổi giờ trước). */
+export function useRoutineLogs() {
+  return useQuery({
+    queryKey: keys.logs,
+    queryFn: async () => {
+      const since = subDays(new Date(), 120).toISOString().slice(0, 10)
+      return must(await supabase.from('dyn_habit_logs').select('*').gte('date', since)) as RoutineLog[]
+    },
+  })
+}
+
+export function useEvents() {
+  return useQuery({
+    queryKey: keys.events,
+    queryFn: async () => must(await supabase.from('dyn_events').select('*').order('month').order('day')) as LifeEvent[],
+  })
+}
+
+export function useSaveRoutine() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id?: string; patch: RoutineInput }) => {
+      if (id) must(await supabase.from('dyn_habits').update(patch).eq('id', id))
+      else must(await supabase.from('dyn_habits').insert({ sort_order: Math.floor(Date.now() / 1000), ...patch }))
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.routines }),
+  })
+}
+
+export function useDeleteRoutine() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      must(await supabase.from('dyn_habits').delete().eq('id', id))
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.routines })
+      qc.invalidateQueries({ queryKey: keys.logs })
+    },
+  })
+}
+
+/** Ghi (hoặc xóa khi `log` = null) trạng thái một buổi. Optimistic để bấm "Đã làm" thấy ngay. */
+export function useSetLog() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ habit_id, date, log }: { habit_id: string; date: string; log: Omit<RoutineLog, 'habit_id' | 'date'> | null }) => {
+      if (log) must(await supabase.from('dyn_habit_logs').upsert({ habit_id, date, count: 1, ...log }, { onConflict: 'habit_id,date' }))
+      else must(await supabase.from('dyn_habit_logs').delete().eq('habit_id', habit_id).eq('date', date))
+    },
+    onMutate: async ({ habit_id, date, log }) => {
+      await qc.cancelQueries({ queryKey: keys.logs })
+      const prev = qc.getQueryData<RoutineLog[]>(keys.logs)
+      qc.setQueryData<RoutineLog[]>(keys.logs, (old) => {
+        const rest = (old ?? []).filter((l) => !(l.habit_id === habit_id && l.date === date))
+        return log ? [...rest, { habit_id, date, ...log }] : rest
+      })
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(keys.logs, ctx.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.logs }),
+  })
+}
+
+export function useSaveEvent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id?: string; patch: LifeEventInput }) => {
+      if (id) must(await supabase.from('dyn_events').update(patch).eq('id', id))
+      else must(await supabase.from('dyn_events').insert(patch))
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.events }),
+  })
+}
+
+export function useDeleteEvent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      must(await supabase.from('dyn_events').delete().eq('id', id))
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.events }),
   })
 }
