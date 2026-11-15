@@ -1,7 +1,8 @@
 import { addDays, startOfDay } from 'date-fns'
 import { toast } from 'sonner'
 import { useDeleteTask, useRestoreTasks, useUpdateTask } from './api'
-import type { Task } from './types'
+import { clock, todayAt } from './plan'
+import type { Task, TaskInput } from './types'
 import { useTaskIndex } from './tasks'
 
 export type MoveTarget = 'today' | 'tomorrow' | 'nextweek'
@@ -49,6 +50,33 @@ export function useTaskActions() {
       toast(`Đã dời “${t.title}” sang ${TARGET_LABEL[target]}`, {
         action: { label: 'Hoàn tác', onClick: () => update.mutate({ id: t.id, patch: before }) },
       })
+    },
+    /** Xếp việc vào lịch giờ hôm nay lúc `minute` (phút từ 00:00). Không đổi deadline. */
+    plan(t: Task, minute: number) {
+      const before: TaskInput = { start_at: t.start_at }
+      update.mutate({ id: t.id, patch: { start_at: todayAt(minute) } })
+      toast(`Đã xếp “${t.title}” lúc ${clock(minute)}`, {
+        action: { label: 'Hoàn tác', onClick: () => update.mutate({ id: t.id, patch: before }) },
+      })
+    },
+    unplan(t: Task) {
+      const before: TaskInput = { start_at: t.start_at }
+      update.mutate({ id: t.id, patch: { start_at: null } })
+      toast(`Đã bỏ “${t.title}” khỏi lịch giờ`, {
+        action: { label: 'Hoàn tác', onClick: () => update.mutate({ id: t.id, patch: before }) },
+      })
+    },
+    /** Đổi thời lượng dự định. Cần cột plan_minutes (SQL) — chưa có thì báo. */
+    resize(t: Task, minutes: number) {
+      update.mutate(
+        { id: t.id, patch: { plan_minutes: minutes } },
+        {
+          onError: () =>
+            toast.error('Chưa lưu được thời lượng', {
+              description: 'Cần chạy 1 dòng SQL thêm cột plan_minutes trên Supabase.',
+            }),
+        },
+      )
     },
     remove(t: Task) {
       const subs = children.get(t.id) ?? []

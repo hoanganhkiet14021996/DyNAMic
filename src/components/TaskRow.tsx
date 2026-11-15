@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useAreas, useProjects } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
+import { dragging, isPlannedToday, planRange, setPlanHover } from '../lib/plan'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
@@ -14,6 +15,7 @@ import { SwipeRow } from './SwipeRow'
  * `dense` = dòng gọn dưới lịch tháng (Sắp tới): chữ nhỏ hơn, chỉ một dòng: tên việc + giờ + chấm màu project / khu vực.
  * `handle` = tay nắm kéo thả (đặt cuối dòng), có khi danh sách cho đổi thứ tự.
  * `highlight` = việc "Nên làm trước" ở Hôm nay: nền teal nhạt + vạch trái + nhãn nhỏ, vẫn nằm đúng chỗ trong danh sách.
+ * `plannable` = máy tính, Hôm nay: kéo dòng sang lịch giờ (HTML5 drag & drop); tắt vuốt để không lẫn với kéo.
  */
 export function TaskRow({
   task,
@@ -22,6 +24,7 @@ export function TaskRow({
   dense = false,
   handle,
   highlight = false,
+  plannable = false,
 }: {
   task: Task
   subtasks: Task[]
@@ -29,6 +32,7 @@ export function TaskRow({
   dense?: boolean
   handle?: ReactNode
   highlight?: boolean
+  plannable?: boolean
 }) {
   const open = useOpenTask()
   const actions = useTaskActions()
@@ -45,7 +49,7 @@ export function TaskRow({
 
   return (
     <SwipeRow
-      disabled={done}
+      disabled={done || plannable}
       onComplete={() => actions.complete(task)}
       onTap={() => open(task.id)}
       actions={(close) => (
@@ -87,10 +91,31 @@ export function TaskRow({
         </div>
       ) : (
         <div
+          draggable={plannable && !done}
+          onDragStart={
+            plannable
+              ? (e) => {
+                  // kéo bằng tay nắm ⋮⋮ là đổi thứ tự, không phải xếp giờ
+                  if (dragging.fromHandle) return e.preventDefault()
+                  dragging.task = task
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', task.title)
+                }
+              : undefined
+          }
+          onDragEnd={
+            plannable
+              ? () => {
+                  dragging.task = null
+                  setPlanHover(null)
+                }
+              : undefined
+          }
           className={cn(
             'relative flex min-h-12 items-start gap-3 border-t border-rule py-2 pl-5',
             handle ? 'pr-0' : 'pr-5',
             highlight && 'bg-hl-row',
+            plannable && !done && 'cursor-grab hover:bg-alt active:cursor-grabbing',
           )}
         >
           {highlight && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-teal" />}
@@ -104,6 +129,7 @@ export function TaskRow({
               {task.status === 'doing' && (
                 <span className="rounded-full border border-ring px-2 py-px text-xs font-semibold text-teal">Đang làm</span>
               )}
+              {isPlannedToday(task) && <span className="num font-semibold text-teal">🕑 {planRange(task)}</span>}
               {showDueLabel && <span className={cn(overdue && 'font-semibold text-oxblood')}>{dueLabel(task)}</span>}
               {subtasks.length > 0 && (
                 <span>

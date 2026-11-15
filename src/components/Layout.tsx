@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useMatch } from 'react-router-dom'
 import { useAreas, useProjects } from '../lib/api'
 import { NAV_ITEMS } from '../lib/nav'
 import { cn } from '../lib/tasks'
@@ -7,7 +7,9 @@ import { useAddSheet } from '../lib/useSheets'
 import { AddSheet } from './AddSheet'
 import { AreaLabel } from './AreaHeading'
 import { BottomNav } from './BottomNav'
-import { TaskSheetHost } from './TaskSheet'
+import { useWide } from '../lib/useWide'
+import { useCurrentTask } from '../lib/useCurrentTask'
+import { TaskPanel, TaskSheetHost } from './TaskSheet'
 
 /** Cột trái cho máy tính: cùng 4 mục như thanh dưới + lối tắt tới khu vực / project. */
 function Rail() {
@@ -53,14 +55,24 @@ function Rail() {
 }
 
 export function Layout() {
+  const wide = useWide()
+  const onToday = !!useMatch('/today')
+  const { task } = useCurrentTask()
+  // Máy tính: Hôm nay tự chia 2 cột (Danh sách | Lịch giờ) và tự đặt cột chi tiết; trang khác mở chi tiết ở cột phải
+  const fullToday = wide && onToday
   return (
     <div className="flex h-full">
       <Rail />
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-2xl pb-32 md:pt-4 md:pb-12">
+      <main className={cn('min-w-0 flex-1', fullToday ? 'overflow-hidden' : 'overflow-y-auto')}>
+        <div className={fullToday ? 'h-full' : 'mx-auto max-w-2xl pb-32 md:pt-4 md:pb-12'}>
           <Outlet />
         </div>
       </main>
+      {wide && !onToday && task && (
+        <aside className="w-[420px] shrink-0 border-l border-rule">
+          <TaskPanel />
+        </aside>
+      )}
       <BottomNav />
       <AddSheet />
       <TaskSheetHost />

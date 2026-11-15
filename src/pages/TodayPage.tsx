@@ -1,34 +1,42 @@
 import { format } from 'date-fns'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { vi } from 'date-fns/locale'
 import { useAuth } from '../auth/useAuth'
 import { AreaHeading } from '../components/AreaHeading'
+import { DayTimeline } from '../components/DayTimeline'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyState, FoldedDone, SortableTaskRows } from '../components/TaskGroup'
+import { EmptyState, FoldedDone, SortableTaskRows, TaskRows } from '../components/TaskGroup'
+import { TaskPanel } from '../components/TaskSheet'
+import { useCurrentTask } from '../lib/useCurrentTask'
 import { TodayMatrix } from '../components/TodayMatrix'
 import { ProgressRing } from '../components/ui/ProgressRing'
 import { WeekStrip } from '../components/WeekStrip'
 import { useAreas, useProjects } from '../lib/api'
 import { displayName } from '../lib/auth'
 import { groupByArea } from '../lib/groups'
-import { isDueToday, isOverdue } from '../lib/dates'
+import { isDueToday, isDueWithin, isOverdue } from '../lib/dates'
 import { greetingPhrase, pickFocus, pickNudges, streakDays, todayActive, todaySummary, weekStrip } from '../lib/insights'
 import { cn, compareManual, useTaskIndex } from '../lib/tasks'
+import type { Task } from '../lib/types'
 import { useAddSheet } from '../lib/useSheets'
 import { useNow } from '../lib/useNow'
+import { useWide } from '../lib/useWide'
 
-type View = 'list' | 'matrix'
+type View = 'list' | 'matrix' | 'time'
 const VIEW_KEY = 'dyn.todayView'
 const readView = (): View => {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'matrix' ? 'matrix' : 'list'
+    const v = localStorage.getItem(VIEW_KEY)
+    return v === 'matrix' || v === 'time' ? v : 'list'
   } catch {
     return 'list'
   }
 }
 
 export function TodayPage() {
-  const [view, setViewState] = useState<View>(readView)
+  const wide = useWide()
+  const [stored, setViewState] = useState<View>(readView)
   const setView = (v: View) => {
     setViewState(v)
     try {
@@ -37,12 +45,15 @@ export function TodayPage() {
       /* chế độ riêng tư: chỉ không nhớ được lựa chọn */
     }
   }
+  // Máy tính đã có lịch giờ ở cột phải → bên trái chỉ chọn Danh sách | Ma trận
+  const view: View = wide && stored === 'time' ? 'list' : stored
   const now = useNow()
   const { session } = useAuth()
   const add = useAddSheet()
   const { roots, children, isLoading } = useTaskIndex()
   const { data: projects } = useProjects()
   const { data: areas } = useAreas()
+  const { task: openTask } = useCurrentTask()
 
   const name = displayName(session?.user)
   const phrase = greetingPhrase(now)
@@ -56,10 +67,9 @@ export function TodayPage() {
   // Chia theo khu vực (Công việc ở trên, Cá nhân ở dưới); trong mỗi nhóm theo thứ tự tự kéo thả
   const sorted = [...rest].sort(compareManual)
   const groups = groupByArea(sorted, areas, projects)
-
   const empty = sum.total - sum.done === 0
 
-  return (
+  const header = (
     <>
       <PageHeader
         greet
@@ -71,116 +81,173 @@ export function TodayPage() {
           </>
         }
       />
-
-      {isLoading ? null : (
-        <>
-          <div className="flex items-center gap-4 px-5 pb-4">
-            {sum.total > 0 && (
-              <ProgressRing value={(sum.done / sum.total) * 100}>
-                {sum.done}/{sum.total}
-              </ProgressRing>
-            )}
-            <div className="min-w-0">
-              <div className="font-serif text-xl leading-tight">
-                {sum.total === 0 ? 'Một ngày thong thả' : empty ? 'Xong hết rồi' : `Còn ${sum.total - sum.done} việc`}
-              </div>
-              <div className="mt-0.5 text-sm text-cap">
-                {sum.total > 0 && `Đã xong ${sum.done} · `}
-                {streak > 0 ? <span className="font-semibold text-teal">🔥 {streak} ngày liên tiếp</span> : 'Hoàn thành một việc để bắt đầu chuỗi'}
-              </div>
+      {!isLoading && (
+        <div className="flex items-center gap-4 px-5 pb-4">
+          {sum.total > 0 && (
+            <ProgressRing value={(sum.done / sum.total) * 100}>
+              {sum.done}/{sum.total}
+            </ProgressRing>
+          )}
+          <div className="min-w-0">
+            <div className="font-serif text-xl leading-tight">
+              {sum.total === 0 ? 'Một ngày thong thả' : empty ? 'Xong hết rồi' : `Còn ${sum.total - sum.done} việc`}
+            </div>
+            <div className="mt-0.5 text-sm text-cap">
+              {sum.total > 0 && `Đã xong ${sum.done} · `}
+              {streak > 0 ? <span className="font-semibold text-teal">🔥 {streak} ngày liên tiếp</span> : 'Hoàn thành một việc để bắt đầu chuỗi'}
             </div>
           </div>
-          <WeekStrip days={week} />
-
-          {nudges.length > 0 && (
-            <ul className="pt-1.5">
-              {nudges.map((n) => (
-                <li key={n.key} className="flex items-center gap-2.5 px-5 py-2 text-sm text-body">
-                  <span className="w-5 text-center">{n.icon}</span>
-                  <span>
-                    {n.pre}
-                    {n.bold && <b className="font-semibold text-ink">{n.bold}</b>}
-                    {n.post}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {rest.length > 0 && (
-            <div className="flex gap-1.5 px-4 pt-3" role="tablist" aria-label="Cách xem">
-              {(
-                [
-                  ['list', '☰ Danh sách'],
-                  ['matrix', '▦ Ma trận'],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  role="tab"
-                  aria-selected={view === v}
-                  onClick={() => setView(v)}
-                  className={cn(
-                    'min-h-11 rounded-full border px-4 text-sm font-medium',
-                    view === v ? 'border-teal bg-teal font-semibold text-on-teal' : 'border-rule2 text-body',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {view === 'matrix' && rest.length > 0 && (
-            <TodayMatrix tasks={sorted} childrenOf={children} focusId={focus?.id} />
-          )}
-
-          {view === 'list' && groups.map((g) => {
-            const late = g.tasks.filter(isOverdue).length
-            return (
-              <section key={g.key}>
-                <h2 className="px-5 pt-5 pb-2 font-normal">
-                  <AreaHeading
-                    group={g}
-                    size="lg"
-                    right={
-                      <span className={cn('shrink-0 text-sm', late ? 'font-semibold text-oxblood' : 'text-cap')}>
-                        {late ? `${late} quá hạn` : `${g.tasks.length} việc`}
-                      </span>
-                    }
-                  />
-                </h2>
-                <SortableTaskRows
-                  tasks={g.tasks}
-                  childrenOf={children}
-                  showDue={(t) => !isDueToday(t) && isOverdue(t)}
-                  highlightId={focus?.id}
-                />
-              </section>
-            )
-          })}
-
-          {empty && sum.done > 0 && (
-            <EmptyState
-              title={
-                <>
-                  <span className="hl">Xong hết rồi</span>!
-                </>
-              }
-              action={{ to: '/upcoming', label: 'Xem việc sắp tới' }}
-            >
-              Hôm nay không còn việc nào. Nghỉ một chút, hoặc kéo một việc từ Sắp tới sang.
-            </EmptyState>
-          )}
-          {empty && sum.done === 0 && (
-            <EmptyState title="Hôm nay chưa có việc nào" action={{ label: 'Thêm việc', onClick: add.open }}>
-              Bấm nút + bất cứ lúc nào để ghi một việc mới.
-            </EmptyState>
-          )}
-
-          <FoldedDone tasks={sum.doneTasks} childrenOf={children} label="Đã xong hôm nay" />
-        </>
+        </div>
       )}
     </>
+  )
+
+  const tabs: [View, string][] = [
+    ['list', '☰ Danh sách'],
+    ['matrix', '▦ Ma trận'],
+    ...(wide ? [] : ([['time', '🕑 Theo giờ']] as [View, string][])),
+  ]
+
+  const body = isLoading ? null : (
+    <>
+      <WeekStrip days={week} />
+
+      {nudges.length > 0 && (
+        <ul className="pt-1.5">
+          {nudges.map((n) => (
+            <li key={n.key} className="flex items-center gap-2.5 px-5 py-2 text-sm text-body">
+              <span className="w-5 text-center">{n.icon}</span>
+              <span>
+                {n.pre}
+                {n.bold && <b className="font-semibold text-ink">{n.bold}</b>}
+                {n.post}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {(rest.length > 0 || !wide) && (
+        <div className="flex gap-1.5 px-4 pt-3" role="tablist" aria-label="Cách xem">
+          {tabs.map(([v, label]) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                'min-h-11 rounded-full border px-4 text-sm font-medium',
+                view === v ? 'border-teal bg-teal font-semibold text-on-teal' : 'border-rule2 text-body',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === 'time' && (
+        <div className="mt-3 h-[70dvh] border-t border-rule">
+          <DayTimeline tasks={roots} interactive={false} header={false} />
+        </div>
+      )}
+
+      {view === 'matrix' && rest.length > 0 && (
+        <TodayMatrix tasks={sorted} childrenOf={children} focusId={focus?.id} plannable={wide} />
+      )}
+
+      {view === 'list' &&
+        groups.map((g) => {
+          const late = g.tasks.filter(isOverdue).length
+          return (
+            <section key={g.key}>
+              <h2 className="px-5 pt-5 pb-2 font-normal">
+                <AreaHeading
+                  group={g}
+                  size="lg"
+                  right={
+                    <span className={cn('shrink-0 text-sm', late ? 'font-semibold text-oxblood' : 'text-cap')}>
+                      {late ? `${late} quá hạn` : `${g.tasks.length} việc`}
+                    </span>
+                  }
+                />
+              </h2>
+              <SortableTaskRows
+                tasks={g.tasks}
+                childrenOf={children}
+                showDue={(t) => !isDueToday(t) && isOverdue(t)}
+                highlightId={focus?.id}
+                plannable={wide}
+              />
+            </section>
+          )
+        })}
+
+      {view !== 'time' && empty && sum.done > 0 && (
+        <EmptyState
+          title={
+            <>
+              <span className="hl">Xong hết rồi</span>!
+            </>
+          }
+          action={{ to: '/upcoming', label: 'Xem việc sắp tới' }}
+        >
+          Hôm nay không còn việc nào. Nghỉ một chút, hoặc kéo một việc từ Sắp tới sang.
+        </EmptyState>
+      )}
+      {view !== 'time' && empty && sum.done === 0 && (
+        <EmptyState title="Hôm nay chưa có việc nào" action={{ label: 'Thêm việc', onClick: add.open }}>
+          Bấm nút + bất cứ lúc nào để ghi một việc mới.
+        </EmptyState>
+      )}
+
+      {wide && view === 'list' && <PullMore roots={roots} today={rest} childrenOf={children} />}
+      {view !== 'time' && <FoldedDone tasks={sum.doneTasks} childrenOf={children} label="Đã xong hôm nay" />}
+    </>
+  )
+
+  if (!wide)
+    return (
+      <>
+        {header}
+        {body}
+      </>
+    )
+
+  // Máy tính: trái = Danh sách | Ma trận, phải = lịch giờ hôm nay (bấm việc thì chi tiết đè lên lịch giờ)
+  return (
+    <div className="flex h-full flex-col">
+      <div className="pt-4">{header}</div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_440px] border-t border-rule">
+        <div className="min-h-0 overflow-y-auto pt-3 pb-16">{body}</div>
+        <div className="min-h-0 border-l border-rule">
+          {openTask ? <TaskPanel /> : <DayTimeline tasks={roots} interactive />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** "Kéo thêm việc khác": việc chưa thuộc hôm nay (Inbox / không hạn + hạn trong 14 ngày tới), kéo sang lịch giờ để làm hôm nay. */
+function PullMore({ roots, today, childrenOf }: { roots: Task[]; today: Task[]; childrenOf: Map<string, Task[]> }) {
+  const [open, setOpen] = useState(false)
+  const inToday = new Set(today.map((t) => t.id))
+  const more = roots
+    .filter((t) => t.status !== 'done' && !inToday.has(t.id) && (!t.due_at || isDueWithin(t, 15)))
+    .sort((a, b) => (a.due_at && b.due_at ? a.due_at.localeCompare(b.due_at) : a.due_at ? -1 : b.due_at ? 1 : compareManual(a, b)))
+  if (!more.length) return null
+  return (
+    <section className="mt-4 border-t border-rule">
+      <button
+        className="flex min-h-11 w-full items-center gap-1 px-5 text-left text-sm font-semibold text-body"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
+        <ChevronRight size={14} className={cn('transition-transform', open && 'rotate-90')} />
+        Kéo thêm việc khác ({more.length})
+        <span className="ml-auto font-normal text-cap">Inbox · 14 ngày tới</span>
+      </button>
+      {open && <TaskRows tasks={more} childrenOf={childrenOf} showDue plannable />}
+    </section>
   )
 }

@@ -1,13 +1,16 @@
-import { format } from 'date-fns'
+import { format, isToday } from 'date-fns'
 import { ChevronRight, Plus, X } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { useAreas, useCreateTask, useDeleteTask, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, fromInputs, isOverdue, toDateInput, toTimeInput } from '../lib/dates'
-import { cn, isHeavy, newId, taskProgress, useTaskIndex } from '../lib/tasks'
+import { cn, isHeavy, newId, taskProgress } from '../lib/tasks'
 import { STATUSES, type Task, type TaskInput } from '../lib/types'
+import { useCurrentTask } from '../lib/useCurrentTask'
 import { useOpenTask } from '../lib/useOpenTask'
+import { DURATIONS, durLabel, planMinutes, todayAt } from '../lib/plan'
+import { useWide } from '../lib/useWide'
 import { AreaLabel } from './AreaHeading'
 import { PenCheck } from './PenCheck'
 import { ProjectChips } from './ProjectChips'
@@ -15,21 +18,52 @@ import { Chip } from './ui/Chip'
 import { ProgressLine } from './ui/ProgressLine'
 import { Sheet } from './ui/Sheet'
 
-/** Bảng "Chi tiết việc": mở khi URL có ?task=<id>. */
+/** Bảng trượt "Chi tiết việc" (điện thoại / màn hẹp). Màn rộng dùng TaskPanel ở cột phải. */
 export function TaskSheetHost() {
-  const [params] = useSearchParams()
+  const wide = useWide()
   const open = useOpenTask()
-  const { byId, children } = useTaskIndex()
-  const id = params.get('task')
-  const task = id ? byId.get(id) : undefined
+  const { task, subtasks } = useCurrentTask()
   return (
-    <Sheet open={!!task} onOpenChange={(o) => !o && open(task?.parent_id ?? null)} title="Chi tiết việc">
-      {task && <TaskBody key={task.id} task={task} subtasks={children.get(task.id) ?? []} />}
+    <Sheet open={!wide && !!task} onOpenChange={(o) => !o && open(task?.parent_id ?? null)} title="Chi tiết việc">
+      {task && <TaskBody key={task.id} task={task} subtasks={subtasks} />}
     </Sheet>
   )
 }
 
-type Panel = 'due' | 'area' | null
+/** Cột "Chi tiết việc" bên phải (máy tính). Đóng bằng X hoặc phím Esc. */
+export function TaskPanel() {
+  const open = useOpenTask()
+  const { task, subtasks } = useCurrentTask()
+  const close = () => {
+    // rời ô đang sửa trước để ô đó kịp lưu (lưu khi blur)
+    ;(document.activeElement as HTMLElement | null)?.blur?.()
+    open(task?.parent_id ?? null)
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+  if (!task) return null
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-canvas">
+      <div className="flex items-center justify-between border-b border-rule py-2 pr-3 pl-5">
+        <span className="label">{task.parent_id ? 'Chi tiết subtask' : 'Chi tiết việc'}</span>
+        <span className="flex items-center gap-1">
+          <kbd className="rounded border border-rule2 px-1.5 text-xs text-cap">Esc</kbd>
+          <button onClick={close} aria-label="Đóng" className="btn-ghost size-11 justify-center p-0">
+            <X size={18} />
+          </button>
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-8">
+        <TaskBody key={task.id} task={task} subtasks={subtasks} />
+      </div>
+    </div>
+  )
+}
+
+type Panel = 'due' | 'area' | 'plan' | null
 
 function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const update = useUpdateTask()
@@ -43,6 +77,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const [more, setMore] = useState(false)
   const [date, setDate] = useState(toDateInput(task.due_at))
   const [time, setTime] = useState(task.all_day ? '' : toTimeInput(task.due_at))
+  const [planTime, setPlanTime] = useState(toTimeInput(task.start_at))
 
   const save = (patch: TaskInput) => update.mutate({ id: task.id, patch })
   const saveDue = (d: string, t: string) => save(fromInputs(d, t))
@@ -52,6 +87,18 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const heavy = isHeavy(task, subtasks)
   const isSub = !!task.parent_id
   const toggle = (p: Panel) => setPanel(panel === p ? null : p)
+
+  const planned = task.start_at ? new Date(task.start_at) : null
+  const savePlanTime = (v: string) => {
+    setPlanTime(v)
+    if (!v) return
+    const [hh, mm] = v.split(':').map(Number)
+    save({
+      start_at: planned
+        ? new Date(planned.getFullYear(), planned.getMonth(), planned.getDate(), hh, mm).toISOString()
+        : todayAt(hh * 60 + mm),
+    })
+  }
 
   const quickDate = (offset: number) => {
     const d = format(new Date(Date.now() + offset * 86_400_000), 'yyyy-MM-dd')
@@ -103,9 +150,55 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
             <Chip selected={heavy} onClick={() => save({ is_heavy: !heavy })}>
               🏋️ Việc nặng
             </Chip>
+            <Chip selected={panel === 'plan' || !!planned} onClick={() => toggle('plan')} label="Giờ dự định làm">
+              🕑{' '}
+              {planned
+                ? `Làm lúc ${isToday(planned) ? '' : format(planned, 'dd/MM ')}${format(planned, 'HH:mm')} · ${durLabel(planMinutes(task))}`
+                : 'Xếp giờ làm'}
+            </Chip>
           </>
         )}
       </div>
+
+      {panel === 'plan' && !isSub && (
+        <div className="space-y-2.5 rounded-[10px] border border-rule p-3">
+          <p className="text-sm text-cap">Giờ định làm việc này {planned && !isToday(planned) ? format(planned, 'dd/MM') : 'hôm nay'}. Deadline giữ nguyên.</p>
+          <input
+            type="time"
+            aria-label="Giờ bắt đầu làm"
+            className="input"
+            value={planTime}
+            onChange={(e) => savePlanTime(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            {DURATIONS.map((m) => (
+              <Chip
+                key={m}
+                selected={planMinutes(task) === m}
+                onClick={() =>
+                  update.mutate(
+                    { id: task.id, patch: { plan_minutes: m } },
+                    { onError: () => toast.error('Chưa lưu được thời lượng', { description: 'Cần chạy 1 dòng SQL thêm cột plan_minutes trên Supabase.' }) },
+                  )
+                }
+              >
+                {durLabel(m)}
+              </Chip>
+            ))}
+          </div>
+          {planned && (
+            <button
+              className="btn-ghost -ml-2 min-h-11 text-oxblood"
+              onClick={() => {
+                setPlanTime('')
+                save({ start_at: null })
+              }}
+            >
+              Bỏ giờ làm
+            </button>
+          )}
+        </div>
+      )}
 
       {panel === 'due' && (
         <div className="space-y-2.5 rounded-[10px] border border-rule p-3">

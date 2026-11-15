@@ -4,6 +4,7 @@ import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
 import { groupByArea } from '../lib/groups'
+import { planMinutes, setPlanHover, timelineMinuteAt } from '../lib/plan'
 import { cn, isHeavy } from '../lib/tasks'
 import type { Task, TaskInput } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
@@ -41,10 +42,13 @@ export function TodayMatrix({
   tasks,
   childrenOf,
   focusId,
+  plannable = false,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
   focusId?: string
+  /** máy tính: kéo việc ra khỏi ma trận sang lịch giờ bên phải */
+  plannable?: boolean
 }) {
   const update = useUpdateTask()
   const { data: areas } = useAreas()
@@ -91,6 +95,7 @@ export function TodayMatrix({
           tasks={inQuad(q)}
           focusId={focusId}
           onDrop={drop}
+          plannable={plannable}
         />
       ))}
     </div>
@@ -103,12 +108,14 @@ function QuadBox({
   tasks,
   focusId,
   onDrop,
+  plannable,
 }: {
   quad: Quad
   label?: string
   tasks: Task[]
   focusId?: string
   onDrop: (t: Task, at: DropAt) => void
+  plannable: boolean
 }) {
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
@@ -125,7 +132,7 @@ function QuadBox({
           <div key={g.key} data-group={g.key}>
             <AreaHeading group={g} className="pt-2.5 pb-1.5" />
             {g.tasks.map((t) => (
-              <MatrixItem key={t.id} task={t} group={g.key} focus={t.id === focusId} onDrop={onDrop} />
+              <MatrixItem key={t.id} task={t} group={g.key} focus={t.id === focusId} onDrop={onDrop} plannable={plannable} />
             ))}
           </div>
         ))}
@@ -140,11 +147,13 @@ function MatrixItem({
   group,
   focus,
   onDrop,
+  plannable,
 }: {
   task: Task
   group: string
   focus: boolean
   onDrop: (t: Task, at: DropAt) => void
+  plannable: boolean
 }) {
   const open = useOpenTask()
   const actions = useTaskActions()
@@ -166,9 +175,27 @@ function MatrixItem({
       onDragStart={() => {
         dragged.current = true
       }}
+      onDrag={
+        plannable
+          ? (_e, info) => {
+              const m = timelineMinuteAt(info.point.x - scrollX, info.point.y - scrollY)
+              setPlanHover(m == null ? null : { id: task.id, title: task.title, minute: m, duration: planMinutes(task) })
+            }
+          : undefined
+      }
       onDragEnd={(e) => {
         // tìm ô đang nằm dưới ngón tay (bỏ qua chính việc đang kéo)
         const pt = 'changedTouches' in e ? e.changedTouches[0] : e
+        // thả lên lịch giờ (máy tính) = xếp giờ làm
+        const minute = plannable ? timelineMinuteAt(pt.clientX, pt.clientY) : null
+        setPlanHover(null)
+        if (minute != null) {
+          actions.plan(task, minute)
+          setTimeout(() => {
+            dragged.current = false
+          }, 0)
+          return
+        }
         const quad = document
           .elementsFromPoint(pt.clientX, pt.clientY)
           .find((el) => !node.current?.contains(el))

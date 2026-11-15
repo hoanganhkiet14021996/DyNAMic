@@ -18,12 +18,13 @@
 - Web app (PWA) host trên **GitHub Pages**, database **Supabase**.
 - Dùng **chung project Supabase và chung tài khoản** (tên + PIN 6 số) với NAMONEY (Web app1) và NomNam (Web app2).
 - Điện thoại chính: **iPhone**. App cài bằng Safari → "Thêm vào MH chính".
+- **Dùng nhiều nhất trên máy tính (web)** (người dùng nói 2026-11-15) → ưu tiên giao diện máy tính; chỉnh riêng cho iPhone (vùng chạm 44px…) để sau.
 
 ---
 
 ## ▶️ Đang ở đâu & bước tiếp theo (cập nhật 2026-11-15)
 
-**Mới nhất (2026-11-15, đã push):** bỏ Ưu tiên (chỉ còn Gấp), "Việc nặng" thay "Tốn công", gắn việc vào project (chip + "Thêm việc có sẵn"), chia Công việc/Cá nhân mọi danh sách với icon + màu riêng, kéo đổi chỗ trong ma trận, chọn màu project. Người dùng sẽ nâng cấp tiếp ở session sau → hỏi họ muốn làm gì; các việc còn mở: sửa theo audit (Phase 1.5), Phase 2 nhắc việc. Phần dưới đây là ghi chú cũ (2026-10-17).
+**Mới nhất (2026-11-15, đã push):** **Hôm nay trên máy tính = Danh sách/Ma trận (trái) + lịch giờ hôm nay (phải)**, kéo việc sang để xếp giờ làm; chi tiết việc ở cột phải. 👤 Còn chờ bạn chạy 1 dòng SQL `plan_minutes` (xem Phase 1.5). Việc kế tiếp đã bàn: **Sắp tới → lịch thói quen + sự kiện quan trọng** (hỏi kỹ người dùng trước khi làm). Trước đó: bỏ Ưu tiên (chỉ còn Gấp), "Việc nặng" thay "Tốn công", gắn việc vào project (chip + "Thêm việc có sẵn"), chia Công việc/Cá nhân mọi danh sách với icon + màu riêng, kéo đổi chỗ trong ma trận, chọn màu project. Người dùng sẽ nâng cấp tiếp ở session sau → hỏi họ muốn làm gì; các việc còn mở: sửa theo audit (Phase 1.5), Phase 2 nhắc việc. Phần dưới đây là ghi chú cũ (2026-10-17).
 
 ### (ghi chú cũ)
 
@@ -107,6 +108,10 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - [x] **Chia Công việc (trên) / Cá nhân (dưới)** ở mọi danh sách: Hôm nay, Sắp tới (cả Quá hạn), trong từng ô Ma trận, kết quả tìm kiếm, Đã xong. Dùng chung `groupByArea` (`src/lib/groups.ts`) + `AreaSplit` (`TaskGroup.tsx`)
 - [x] **Ma trận: kéo đổi chỗ trong cùng ô** + thả vào giữa danh sách khi sang ô khác (`sort_order` = trung điểm 2 việc kề). Sửa lỗi kèm theo: việc mới tạo không gửi `sort_order` lên server (bị mặc định 0) → giờ gửi `Date.now()` để việc mới nằm cuối và kéo thả tính đúng
 
+- [x] **Workspace máy tính + lịch giờ Hôm nay** (2026-11-15, mockup `design/mockup-desktop-2.html`): từ 1280px (`useWide`, `src/lib/useWide.ts`) Hôm nay chia 2 cột — trái Danh sách | Ma trận, phải `DayTimeline` (6:00–23:00, ô 1 tiếng, vạch nửa giờ, vạch Bây giờ, dấu cam "⏰ hạn" cho việc có hạn giờ chưa xếp). Kéo dòng việc (HTML5 DnD) hoặc việc trong ma trận sang lịch = xếp **giờ dự định làm** (`start_at`, deadline giữ nguyên); kéo khối để dời, kéo mép dưới đổi thời lượng (`plan_minutes`, bước 30'), × để bỏ; có Hoàn tác. Màu khối chỉ theo khu vực (Công việc / Cá nhân), không theo project. Việc xếp giờ hôm nay tự vào danh sách Hôm nay (`todayActive`). Mục gập "Kéo thêm việc khác" (Inbox + 14 ngày). Chi tiết việc trên màn rộng = cột phải (`TaskPanel`, Esc/X), ở Hôm nay đè lên lịch giờ. Chip "🕑 Làm lúc" trong chi tiết (cách đặt giờ trên iPhone). Màn hẹp/iPhone: thêm lựa chọn "🕑 Theo giờ" (chỉ xem). Logic ở `src/lib/plan.ts`
+- [ ] 👤 Chạy SQL thêm cột `plan_minutes` (dòng `alter table public.dyn_tasks add column if not exists plan_minutes smallint;` trong `D:\AI Work\supabase_schema.sql`). Chưa chạy thì kéo việc vào lịch vẫn được (dùng `start_at` có sẵn), nhưng **đổi thời lượng** sẽ báo lỗi
+- [ ] Sắp tới → lịch thói quen + sự kiện quan trọng (bàn với người dùng sau, gần Phase 4)
+
 ### Phase 2 — Nhắc việc (trọng tâm) *làm sau Phase 1.5*
 - [ ] Bảng `dyn_reminders`: nhiều lần nhắc / 1 việc; mặc định nhắc trước deadline 15 phút
 - [ ] Web Push: tạo khóa VAPID, nút "Bật thông báo" trong Cài đặt, lưu thiết bị vào `dyn_push_subscriptions`
@@ -177,6 +182,7 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - **2026-11-15** — Tiêu đề khu vực mới (`AreaHeading`): icon nét mảnh lucide trong ô bo góc nền nhạt (Công việc = `BriefcaseBusiness`, Cá nhân = `House`, khu vực tự thêm = `Folder`, Chưa phân loại = `Inbox`) + tên khu vực cùng màu riêng (token `--area-work` xanh dương mực / `--area-life` xanh lá rừng, có bản tối); ma trận hiện tiêu đề khu vực 16px và tên project dưới mỗi việc. Chưa commit/push.
 - **2026-11-15** — **Chọn màu project**: nút 🎨 (hoặc bấm chấm màu cạnh tên) ở trang Project mở bảng 12 màu tông vừa, sắc độ cách xa nhau (`ColorPicker`, bảng `PROJECT_COLORS` trong `src/lib/projects.ts` là `{ value, name }`; bản đậm đầu tiên bị chê "giống nhau quá"). Icon + màu khu vực mới dùng ở **mọi nơi** (`AreaLabel`): trang Dự án, trang Khu vực, dòng phụ trang Project, cột trái máy tính, chip khu vực ở bảng Thêm việc / Chi tiết. `areaColor` / `areaLike` ở `src/lib/groups.ts`. Đã bỏ ô sửa emoji khu vực trong Cài đặt (người dùng không cần), thay bằng ô icon chỉ để xem (`AreaIcon`). Công việc / Cá nhân nhận theo emoji 💼 🏠 đã lưu trong DB hoặc theo tên. Chưa commit/push.
 - **2026-11-15** — Bảng màu project đổi sang 12 màu tông vừa (bản đậm bị chê giống nhau); icon Hôm nay đổi từ ngôi nhà sang mặt trời (`Sun`, tránh trùng icon Cá nhân). Đã commit + push.
+- **2026-11-15** — Người dùng muốn tận dụng màn rộng trên máy tính (nội dung đang bị giới hạn `max-w-2xl` = 672px) nhưng iPhone giữ nguyên. Chọn: **chi tiết việc ở cột phải** + **Hôm nay: Danh sách và Ma trận cạnh nhau** (từ 1280px; khi mở chi tiết thì cột chi tiết thay chỗ ma trận). Mockup `design/mockup-desktop.html` (5 tab: 1440, mở chi tiết, 1280, Sắp tới + chi tiết, iPhone). Người dùng đổi ý: **Hôm nay = trái Danh sách | Ma trận, phải lịch giờ hôm nay (ô 1 tiếng), kéo việc sang để xếp giờ**. Chốt: giờ trên lịch = **giờ dự định làm** (dùng cột có sẵn `start_at`, thêm cột `plan_minutes`, null = 60), deadline giữ nguyên; khối mặc định 1 tiếng, kéo mép đổi (bước 30'); trái có mục gập "Kéo thêm việc khác" (Inbox + 14 ngày); chi tiết việc trượt ra đè lên lịch giờ; iPhone thêm lựa chọn "Theo giờ" + chip "🕑 Làm lúc". **Sắp tới → lịch thói quen + sự kiện quan trọng: bàn sau.** Mockup `design/mockup-desktop-2.html` được duyệt (màu khối lịch chỉ theo 2 gam Công việc / Cá nhân) → **đã code**. Lint sạch, build qua, thử bằng demo + Playwright (kéo từ danh sách → 14:00, kéo mép → 15:30, dời khối, mở/đóng chi tiết bằng Esc, kéo từ ma trận → 11:00, Inbox có cột chi tiết, 1024px giữ bố cục cũ, iPhone có tab Theo giờ), audit không lỗi mới. Đã commit + push. Plan: `C:\Users\PC\.claude\plans\t-i-d-ng-app-n-y-mellow-possum.md`.
 - *(Ghi chú sự cố nhỏ: mockup đầu từng bị ghi đè nhầm; đã khôi phục thành `mockup-v1-nomnam.html`. Từ nay mỗi phiên bản mockup là một file riêng, không ghi đè.)*
 
 ---

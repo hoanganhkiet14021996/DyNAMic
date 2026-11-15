@@ -1,6 +1,7 @@
 // Logic "thông minh" của màn Hôm nay: toàn bộ là hàm thuần (không gọi API, không phụ thuộc React).
 import { differenceInMinutes, format, isSameDay, startOfDay, subDays } from 'date-fns'
 import { isDueToday, isOverdue } from './dates'
+import { isPlannedToday } from './plan'
 import type { Task } from './types'
 
 export type GreetingPhrase = 'buổi sáng' | 'buổi trưa' | 'buổi chiều' | 'buổi tối'
@@ -17,9 +18,9 @@ export function greetingPhrase(now: Date): GreetingPhrase {
 const byUrgentThenDue = (a: Task, b: Task) =>
   Number(b.is_urgent) - Number(a.is_urgent) || (a.due_at ?? '').localeCompare(b.due_at ?? '') || a.sort_order - b.sort_order
 
-/** Các việc đang mở cần xử lý hôm nay: quá hạn + đến hạn hôm nay. */
+/** Các việc đang mở cần xử lý hôm nay: quá hạn + đến hạn hôm nay + đã xếp giờ làm hôm nay (dù hạn ngày khác). */
 export function todayActive(roots: Task[]): Task[] {
-  return roots.filter((t) => t.status !== 'done' && (isOverdue(t) || isDueToday(t)))
+  return roots.filter((t) => t.status !== 'done' && (isOverdue(t) || isDueToday(t) || isPlannedToday(t)))
 }
 
 /**

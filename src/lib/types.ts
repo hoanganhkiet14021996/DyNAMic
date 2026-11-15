@@ -39,7 +39,10 @@ export interface Task {
   /** Việc nặng (ma trận Hôm nay). null = tự đoán theo subtask */
   is_heavy: boolean | null
   due_at: string | null
+  /** Giờ dự định làm (lịch giờ ở Hôm nay); khác deadline */
   start_at: string | null
+  /** Thời lượng dự định (phút); null = 60 */
+  plan_minutes: number | null
   all_day: boolean
   rrule: string | null
   progress: number

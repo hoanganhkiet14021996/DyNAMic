@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAreas, useProjects, useReorderTasks } from '../lib/api'
 import { groupByArea } from '../lib/groups'
+import { dragging } from '../lib/plan'
 import { AreaHeading } from './AreaHeading'
 import { cn, reorderPatch } from '../lib/tasks'
 import type { Task } from '../lib/types'
@@ -48,16 +49,18 @@ export function TaskRows({
   childrenOf,
   showDue,
   dense,
+  plannable,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
   showDue?: boolean
   dense?: boolean
+  plannable?: boolean
 }) {
   return (
     <div>
       {tasks.map((t) => (
-        <TaskRow key={t.id} task={t} subtasks={childrenOf.get(t.id) ?? []} showDue={showDue} dense={dense} />
+        <TaskRow key={t.id} task={t} subtasks={childrenOf.get(t.id) ?? []} showDue={showDue} dense={dense} plannable={plannable} />
       ))}
     </div>
   )
@@ -73,12 +76,14 @@ export function SortableTaskRows({
   showDue,
   dense,
   highlightId,
+  plannable,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
   showDue?: boolean | ((t: Task) => boolean)
   dense?: boolean
   highlightId?: string
+  plannable?: boolean
 }) {
   const reorder = useReorderTasks()
   const baseKey = tasks.map((t) => t.id).join()
@@ -118,6 +123,7 @@ export function SortableTaskRows({
                 showDue={typeof showDue === 'function' ? showDue(t) : showDue}
                 dense={dense}
                 highlight={t.id === highlightId}
+                plannable={plannable}
                 handle={<DragHandle controls={controls} />}
               />
             )}
@@ -157,6 +163,9 @@ function DragHandle({ controls }: { controls: DragControls }) {
     const down = (e: PointerEvent) => {
       e.stopPropagation()
       e.preventDefault()
+      // báo cho dòng việc (kéo sang lịch giờ) biết đây là kéo đổi thứ tự
+      dragging.fromHandle = true
+      addEventListener('pointerup', () => (dragging.fromHandle = false), { once: true })
       controls.start(e)
     }
     el.addEventListener('pointerdown', down)
