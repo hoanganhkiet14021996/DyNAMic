@@ -4,11 +4,18 @@ import { isToday, startOfDay } from 'date-fns'
 import { useSyncExternalStore } from 'react'
 import type { Task } from './types'
 
-export const DAY_START = 6 // 06:00
-export const DAY_END = 23 // 23:00
-export const HOUR_PX = 56
-export const GRID_PAD = 12 // khoảng trống trên cùng để nhãn 06:00 không bị cắt
+export const DAY_START = 4 // 04:00
+export const DAY_END = 24 // 24:00
+export const GRID_PAD = 12 // khoảng trống trên/dưới để nhãn giờ không bị cắt
 export const STEP = 30 // bước kéo thả (phút)
+
+/** Một cột của lịch giờ, tính bằng giờ. Máy tính: 2 cột 4–14 | 14–24 (xem trọn ngày); điện thoại: 1 cột cuộn. */
+export type TimeCol = { from: number; to: number }
+export const TWO_COLS: TimeCol[] = [
+  { from: DAY_START, to: 14 },
+  { from: 14, to: DAY_END },
+]
+export const ONE_COL: TimeCol[] = [{ from: DAY_START, to: DAY_END }]
 export const DURATIONS = [30, 60, 90, 120, 180]
 
 export const planMinutes = (t: Pick<Task, 'plan_minutes'>) => t.plan_minutes ?? 60
@@ -42,23 +49,43 @@ export function planRange(t: Pick<Task, 'start_at' | 'plan_minutes'>) {
   return `${clock(s)}–${clock(s + planMinutes(t))}`
 }
 
-export const minuteToY = (m: number) => (m / 60 - DAY_START) * HOUR_PX + GRID_PAD
+/** Vị trí dọc (px) của phút `m` trong cột `col` khi mỗi giờ cao `hp` px. */
+export const yIn = (m: number, col: TimeCol, hp: number) => (m / 60 - col.from) * hp + GRID_PAD
 
 /** Giữ giờ bắt đầu trong khung lịch. */
 export function clampStart(m: number, duration: number) {
   return Math.max(DAY_START * 60, Math.min(m, DAY_END * 60 - Math.min(duration, 60)))
 }
 
-/** Điểm trên màn hình → phút (làm tròn xuống ô 30'), hoặc null nếu không nằm trên lịch giờ. */
-export function timelineMinuteAt(clientX: number, clientY: number): number | null {
-  const grid = document
+/** Điểm trên màn hình → phút (số lẻ) theo cột lịch giờ đang nằm dưới, hoặc null nếu không nằm trên lịch. */
+export function timelinePoint(clientX: number, clientY: number): number | null {
+  const col = document
     .elementsFromPoint(clientX, clientY)
-    .map((el) => el.closest<HTMLElement>('[data-timeline-grid]'))
+    .map((el) => el.closest<HTMLElement>('[data-timeline-col]'))
     .find(Boolean)
-  if (!grid) return null
-  const y = clientY - grid.getBoundingClientRect().top - GRID_PAD
-  const m = DAY_START * 60 + Math.floor((y / HOUR_PX) * 60 / STEP) * STEP
-  return clampStart(m, 60)
+  if (!col) return null
+  const from = Number(col.dataset.from)
+  const to = Number(col.dataset.to)
+  const hp = Number(col.dataset.hp)
+  const m = from * 60 + ((clientY - col.getBoundingClientRect().top - GRID_PAD) / hp) * 60
+  return Math.max(from * 60, Math.min(m, to * 60))
+}
+
+/** Điểm thả → phút bắt đầu (làm tròn xuống ô 30'), hoặc null. */
+export function timelineMinuteAt(clientX: number, clientY: number): number | null {
+  const m = timelinePoint(clientX, clientY)
+  return m == null ? null : clampStart(Math.floor(m / STEP) * STEP, 60)
+}
+
+/** Phần của khoảng [start, end) nằm trong từng cột (việc 13:30–15:00 hiện ở cả hai cột). */
+export function segments(start: number, end: number, cols: TimeCol[]) {
+  const out: { col: number; s: number; e: number; first: boolean; last: boolean }[] = []
+  cols.forEach((c, i) => {
+    const s = Math.max(start, c.from * 60)
+    const e = Math.min(end, c.to * 60)
+    if (e > s) out.push({ col: i, s, e, first: s === start, last: e === end })
+  })
+  return out
 }
 
 /** Chia cột cho các khối chồng giờ nhau (giống lịch Google). */
@@ -86,12 +113,13 @@ export function layoutBlocks(items: { id: string; start: number; end: number }[]
 
 // ---- Trạng thái kéo việc sang lịch giờ (dùng chung giữa danh sách, ma trận và lịch) ----
 
-export type PlanHover = { id: string; title: string; minute: number; duration: number } | null
+/** Đang kéo một việc qua lịch giờ. `x`/`y` (toạ độ màn hình) có khi kéo từ ma trận: hiện thẻ nổi theo chuột. */
+export type PlanHover = { id: string; title: string; minute: number; duration: number; x?: number; y?: number } | null
 let hover: PlanHover = null
 const subs = new Set<() => void>()
 
 export function setPlanHover(h: PlanHover) {
-  if (h?.id === hover?.id && h?.minute === hover?.minute) return
+  if (h?.id === hover?.id && h?.minute === hover?.minute && h?.x === hover?.x && h?.y === hover?.y) return
   hover = h
   subs.forEach((f) => f())
 }

@@ -178,8 +178,10 @@ function MatrixItem({
       onDrag={
         plannable
           ? (_e, info) => {
-              const m = timelineMinuteAt(info.point.x - scrollX, info.point.y - scrollY)
-              setPlanHover(m == null ? null : { id: task.id, title: task.title, minute: m, duration: planMinutes(task) })
+              const x = info.point.x - scrollX
+              const y = info.point.y - scrollY
+              const m = timelineMinuteAt(x, y)
+              setPlanHover(m == null ? null : { id: task.id, title: task.title, minute: m, duration: planMinutes(task), x, y })
             }
           : undefined
       }

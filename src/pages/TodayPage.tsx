@@ -218,7 +218,7 @@ export function TodayPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="pt-4">{header}</div>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_440px] border-t border-rule">
+      <div className="grid min-h-0 flex-1 grid-cols-2 border-t border-rule">
         <div className="min-h-0 overflow-y-auto pt-3 pb-16">{body}</div>
         <div className="min-h-0 border-l border-rule">
           {openTask ? <TaskPanel /> : <DayTimeline tasks={roots} interactive />}

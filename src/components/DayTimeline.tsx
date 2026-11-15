@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useAreas, useProjects } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { isDueToday } from '../lib/dates'
@@ -8,19 +9,22 @@ import {
   clampStart,
   clock,
   DAY_END,
-  DAY_START,
   dragging,
   GRID_PAD,
-  HOUR_PX,
   isPlannedToday,
   layoutBlocks,
-  minuteToY,
+  ONE_COL,
   planMinutes,
+  segments,
   setPlanHover,
   startMinute,
   STEP,
   timelineMinuteAt,
+  timelinePoint,
+  TWO_COLS,
   usePlanHover,
+  yIn,
+  type TimeCol,
 } from '../lib/plan'
 import { cn } from '../lib/tasks'
 import type { Area, Project, Task } from '../lib/types'
@@ -34,9 +38,16 @@ function blockColor(t: Task, areas: Area[] | undefined, projects: Project[] | un
   return areaColor({ kind: areaKind(a), color: a?.color })
 }
 
+const GUTTER = 52 // cột nhãn giờ bên trái mỗi cột
+const MIN_HP = 40 // chiều cao tối thiểu của 1 giờ; thấp hơn thì cho cuộn
+
+type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; offset: number; moved: boolean; value: number }
+
 /**
- * Lịch giờ của hôm nay. `interactive` (máy tính): nhận việc kéo từ danh sách / ma trận, kéo khối để dời giờ,
- * kéo mép dưới để đổi thời lượng, nút × để bỏ khỏi lịch. Không interactive (điện thoại): chỉ xem, chạm khối để mở việc.
+ * Lịch giờ của hôm nay.
+ * Máy tính (`interactive`): 2 cột 4:00–14:00 | 14:00–24:00, co giãn vừa chiều cao để xem trọn ngày; nhận việc kéo từ
+ * danh sách / ma trận, kéo khối để dời giờ (sang được cột kia), kéo mép dưới để đổi thời lượng, nút × để bỏ khỏi lịch.
+ * Điện thoại: 1 cột cuộn, chỉ xem, chạm khối để mở việc.
  */
 export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task[]; interactive: boolean; header?: boolean }) {
   const now = useNow()
@@ -46,27 +57,93 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
   const { data: projects } = useProjects()
   const hover = usePlanHover()
   const scroller = useRef<HTMLDivElement>(null)
+  const [avail, setAvail] = useState(0)
+  const [drag, setDrag] = useState<Drag | null>(null)
+
+  const cols: TimeCol[] = interactive ? TWO_COLS : ONE_COL
+  const span = cols[0].to - cols[0].from
+  // Máy tính: vừa khít chiều cao khung; điện thoại: mỗi giờ 56px và cuộn
+  const hp = interactive ? Math.max(MIN_HP, (avail - GRID_PAD * 2) / span) : 56
+  const colHeight = span * hp + GRID_PAD * 2
+
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setAvail(el.clientHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // Điện thoại: tự cuộn tới giờ hiện tại khi mở
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || interactive) return
+    el.scrollTop = Math.max(0, yIn(new Date().getHours() * 60, ONE_COL[0], 56) - 2 * 56)
+  }, [interactive])
 
   const planned = tasks.filter(isPlannedToday)
   const plannedIds = new Set(planned.map((t) => t.id))
+  const span0 = (t: Task) => {
+    if (drag?.id === t.id && drag.moved) {
+      return drag.mode === 'move'
+        ? { s: drag.value, e: drag.value + planMinutes(t) }
+        : { s: startMinute(t), e: startMinute(t) + drag.value }
+    }
+    return { s: startMinute(t), e: startMinute(t) + planMinutes(t) }
+  }
   // Việc có hạn theo giờ hôm nay mà chưa xếp giờ làm → dấu nhỏ màu cam
-  const deadlines = tasks.filter(
-    (t) => t.status !== 'done' && !t.all_day && t.due_at && isDueToday(t) && !plannedIds.has(t.id),
-  )
-  const layout = layoutBlocks(planned.map((t) => ({ id: t.id, start: startMinute(t), end: startMinute(t) + planMinutes(t) })))
+  const deadlines = tasks.filter((t) => t.status !== 'done' && !t.all_day && t.due_at && isDueToday(t) && !plannedIds.has(t.id))
   const nowMin = now.getHours() * 60 + now.getMinutes()
-  const height = (DAY_END - DAY_START) * HOUR_PX + GRID_PAD * 2
 
-  // Tự cuộn tới giờ hiện tại khi mở
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const m = new Date().getHours() * 60
-    el.scrollTop = Math.max(0, minuteToY(m) - 2 * HOUR_PX)
-  }, [])
+  // Kéo khối: theo dõi chuột trên cả cửa sổ để kéo được sang cột kia.
+  // useLayoutEffect: gắn ngay sau khi bấm xuống, kịp bắt cú nhả chuột của một lần bấm nhanh
+  useLayoutEffect(() => {
+    if (!drag) return
+    const task = planned.find((t) => t.id === drag.id)
+    const move = (e: PointerEvent) => {
+      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return
+      const raw = timelinePoint(e.clientX, e.clientY)
+      if (raw == null || !task) return setDrag({ ...drag, moved: true })
+      const s0 = startMinute(task)
+      const value =
+        drag.mode === 'move'
+          ? clampStart(Math.round((raw - drag.offset) / STEP) * STEP, planMinutes(task))
+          : Math.max(STEP, Math.min(Math.round(raw / STEP) * STEP - s0, DAY_END * 60 - s0))
+      if (value !== drag.value || !drag.moved) setDrag({ ...drag, moved: true, value })
+    }
+    const up = () => {
+      setDrag(null)
+      if (!task) return
+      if (!drag.moved) return drag.mode === 'move' ? open(task.id) : undefined
+      if (drag.mode === 'move' && drag.value !== startMinute(task)) actions.plan(task, drag.value)
+      if (drag.mode === 'resize' && drag.value !== planMinutes(task)) actions.resize(task, drag.value)
+    }
+    addEventListener('pointermove', move)
+    addEventListener('pointerup', up)
+    addEventListener('pointercancel', up)
+    return () => {
+      removeEventListener('pointermove', move)
+      removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', up)
+    }
+  })
 
-  const hours = []
-  for (let h = DAY_START; h <= DAY_END; h++) hours.push(h)
+  const startDrag = (t: Task, mode: Drag['mode']) => (e: ReactPointerEvent) => {
+    if (!interactive || e.button !== 0) return
+    if ((e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
+    e.stopPropagation()
+    const raw = timelinePoint(e.clientX, e.clientY) ?? startMinute(t)
+    setDrag({
+      id: t.id,
+      mode,
+      x0: e.clientX,
+      y0: e.clientY,
+      offset: raw - startMinute(t),
+      moved: false,
+      value: mode === 'move' ? startMinute(t) : planMinutes(t),
+    })
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -78,9 +155,7 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div
-          data-timeline-grid
-          className="relative"
-          style={{ height }}
+          className={cn('grid', cols.length === 2 && 'grid-cols-2 divide-x divide-rule')}
           onDragOver={
             interactive
               ? (e) => {
@@ -109,145 +184,162 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
               : undefined
           }
         >
-          {hours.map((h) => (
-            <div
-              key={h}
-              className="absolute inset-x-0 border-t border-rule"
-              style={{ top: minuteToY(h * 60), height: h < DAY_END ? HOUR_PX : 0 }}
-            >
-              <span className="num absolute -top-2.5 left-2.5 bg-canvas px-1 text-xs text-cap">{String(h).padStart(2, '0')}:00</span>
-              {h < DAY_END && <span className="absolute inset-x-0 left-14 top-1/2 border-t border-dashed border-rule/70" />}
-            </div>
-          ))}
-
-          {hover && (
-            <>
-              <div className="absolute right-0 left-14 bg-teal/[0.07]" style={{ top: minuteToY(hover.minute), height: HOUR_PX / 2 }} />
-              <div
-                className="absolute right-3.5 left-[62px] z-10 rounded-[10px] border-[1.5px] border-dashed border-teal bg-canvas/80 px-3 py-1.5"
-                style={{ top: minuteToY(hover.minute) + 1, height: (hover.duration / 60) * HOUR_PX - 3 }}
-              >
-                <div className="truncate text-sm font-medium">{hover.title}</div>
-                <div className="text-xs text-cap">
-                  {clock(hover.minute)}–{clock(hover.minute + hover.duration)} · thả để xếp giờ
-                </div>
-              </div>
-            </>
-          )}
-
-          {planned.map((t) => (
-            <Block
-              key={t.id}
-              task={t}
-              color={blockColor(t, areas, projects)}
-              pos={layout.get(t.id) ?? { col: 0, cols: 1 }}
-              interactive={interactive}
-              onOpen={() => open(t.id)}
-            />
-          ))}
-
-          {deadlines.map((t) => {
-            const d = new Date(t.due_at!)
-            const m = d.getHours() * 60 + d.getMinutes()
-            if (m < DAY_START * 60 || m > DAY_END * 60) return null
+          {cols.map((col, ci) => {
+            const items = planned.flatMap((t) => {
+              const { s, e } = span0(t)
+              return segments(s, e, cols)
+                .filter((g) => g.col === ci)
+                .map((g) => ({ t, g }))
+            })
+            const layout = layoutBlocks(items.map(({ t, g }) => ({ id: t.id, start: g.s, end: g.e })))
+            const ghost = hover ? segments(hover.minute, hover.minute + hover.duration, cols).find((g) => g.col === ci) : undefined
+            const hours = []
+            for (let h = col.from; h <= col.to; h++) hours.push(h)
             return (
-              <button
-                key={t.id}
-                onClick={() => open(t.id)}
-                className="absolute right-3.5 z-[5] max-w-[70%] -translate-y-1/2 truncate rounded-full border border-prio-high/50 bg-canvas px-2 py-px text-xs font-semibold text-prio-high"
-                style={{ top: minuteToY(m) }}
-                title="Có hạn lúc này nhưng chưa xếp giờ làm"
+              <div
+                key={ci}
+                data-timeline-col
+                data-from={col.from}
+                data-to={col.to}
+                data-hp={hp}
+                className="relative overflow-hidden"
+                style={{ height: colHeight }}
               >
-                ⏰ hạn {clock(m)} · {t.title}
-              </button>
+                {hours.map((h) => (
+                  <div key={h} className="absolute inset-x-0 border-t border-rule" style={{ top: yIn(h * 60, col, hp), height: h < col.to ? hp : 0 }}>
+                    <span className="num absolute -top-2.5 left-2 bg-canvas px-1 text-xs text-cap">{String(h).padStart(2, '0')}:00</span>
+                    {h < col.to && <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-rule/70" style={{ left: GUTTER }} />}
+                  </div>
+                ))}
+
+                {ghost && hover && (
+                  <>
+                    <div className="absolute right-0 bg-teal/[0.07]" style={{ left: GUTTER, top: yIn(ghost.s, col, hp), height: hp / 2 }} />
+                    <div
+                      className="absolute right-2 z-10 overflow-hidden rounded-[10px] border-[1.5px] border-dashed border-teal bg-canvas/80 px-2.5 py-1"
+                      style={{ left: GUTTER + 6, top: yIn(ghost.s, col, hp) + 1, height: ((ghost.e - ghost.s) / 60) * hp - 3 }}
+                    >
+                      <div className="truncate text-sm font-medium">{hover.title}</div>
+                      <div className="truncate text-xs text-cap">
+                        {clock(hover.minute)}–{clock(hover.minute + hover.duration)} · thả để xếp giờ
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {items.map(({ t, g }) => (
+                  <Block
+                    key={t.id}
+                    task={t}
+                    seg={g}
+                    col={col}
+                    hp={hp}
+                    color={blockColor(t, areas, projects)}
+                    pos={layout.get(t.id) ?? { col: 0, cols: 1 }}
+                    interactive={interactive}
+                    dragging={drag?.id === t.id && drag.moved}
+                    range={span0(t)}
+                    onOpen={() => open(t.id)}
+                    onDown={(mode) => startDrag(t, mode)}
+                  />
+                ))}
+
+                {deadlines.map((t) => {
+                  const d = new Date(t.due_at!)
+                  const m = d.getHours() * 60 + d.getMinutes()
+                  if (m < col.from * 60 || m >= col.to * 60) return null
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => open(t.id)}
+                      className="absolute right-2 z-[5] max-w-[80%] -translate-y-1/2 truncate rounded-full border border-prio-high/50 bg-canvas px-2 py-px text-xs font-semibold text-prio-high"
+                      style={{ top: yIn(m, col, hp) }}
+                      title="Có hạn lúc này nhưng chưa xếp giờ làm"
+                    >
+                      ⏰ hạn {clock(m)} · {t.title}
+                    </button>
+                  )
+                })}
+
+                {nowMin >= col.from * 60 && nowMin < col.to * 60 && (
+                  <div className="pointer-events-none absolute right-0 z-[6] border-t-2 border-oxblood" style={{ left: GUTTER, top: yIn(nowMin, col, hp) }}>
+                    <span className="absolute -top-[6px] -left-[5px] size-2.5 rounded-full bg-oxblood" />
+                    <span className="num absolute -top-2.5 -left-[50px] bg-canvas px-1 text-xs font-semibold text-oxblood">{clock(nowMin)}</span>
+                  </div>
+                )}
+              </div>
             )
           })}
-
-          {nowMin >= DAY_START * 60 && nowMin <= DAY_END * 60 && (
-            <div className="pointer-events-none absolute right-0 left-[52px] z-[6] border-t-2 border-oxblood" style={{ top: minuteToY(nowMin) }}>
-              <span className="absolute -top-[6px] -left-[5px] size-2.5 rounded-full bg-oxblood" />
-              <span className="num absolute -top-2.5 -left-12 bg-canvas px-1 text-xs font-semibold text-oxblood">{clock(nowMin)}</span>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Kéo từ ma trận: thẻ nổi theo chuột (việc gốc bị che khi ra khỏi cột trái) */}
+      {hover?.x != null &&
+        hover.y != null &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed z-[60] max-w-72 -rotate-2 truncate rounded-[10px] border border-rule2 bg-canvas px-3 py-2 text-sm font-medium shadow-lg"
+            style={{ left: hover.x > innerWidth - 300 ? hover.x - 290 : hover.x + 14, top: hover.y + 10 }}
+          >
+            {hover.title} · {clock(hover.minute)}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
 
-type Drag = { mode: 'move' | 'resize'; y0: number; moved: boolean; value: number }
-
 function Block({
   task,
+  seg,
+  col,
+  hp,
   color,
   pos,
   interactive,
+  dragging,
+  range,
   onOpen,
+  onDown,
 }: {
   task: Task
+  seg: { s: number; e: number; first: boolean; last: boolean }
+  col: TimeCol
+  hp: number
   color: string
   pos: { col: number; cols: number }
   interactive: boolean
+  dragging: boolean
+  range: { s: number; e: number }
   onOpen: () => void
+  onDown: (mode: 'move' | 'resize') => (e: ReactPointerEvent) => void
 }) {
   const actions = useTaskActions()
-  const [drag, setDrag] = useState<Drag | null>(null)
-  const start0 = startMinute(task)
-  const dur0 = planMinutes(task)
-  const start = drag?.mode === 'move' ? drag.value : start0
-  const dur = drag?.mode === 'resize' ? drag.value : dur0
   const done = task.status === 'done'
-  const short = dur <= 30
-
-  const down = (mode: Drag['mode']) => (e: ReactPointerEvent) => {
-    if (!interactive || e.button !== 0) return
-    if ((e.target as HTMLElement).closest('button')) return
-    e.stopPropagation()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setDrag({ mode, y0: e.clientY, moved: false, value: mode === 'move' ? start0 : dur0 })
-  }
-  const move = (e: ReactPointerEvent) => {
-    if (!drag) return
-    const dy = e.clientY - drag.y0
-    if (!drag.moved && Math.abs(dy) < 4) return
-    const delta = Math.round(((dy / HOUR_PX) * 60) / STEP) * STEP
-    const value = drag.mode === 'move' ? clampStart(start0 + delta, dur0) : Math.max(STEP, Math.min(dur0 + delta, DAY_END * 60 - start0))
-    setDrag({ ...drag, moved: true, value })
-  }
-  const up = () => {
-    if (!drag) return
-    setDrag(null)
-    if (!drag.moved) {
-      if (drag.mode === 'move') onOpen()
-      return
-    }
-    if (drag.mode === 'move' && drag.value !== start0) actions.plan(task, drag.value)
-    if (drag.mode === 'resize' && drag.value !== dur0) actions.resize(task, drag.value)
-  }
-
-  const width = `calc((100% - 76px) / ${pos.cols})`
+  const h = ((seg.e - seg.s) / 60) * hp - 3
+  const short = h < 36
+  const width = `calc((100% - ${GUTTER + 8}px) / ${pos.cols})`
   return (
     <div
       role="button"
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
       onClick={interactive ? undefined : onOpen}
-      onPointerDown={down('move')}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={() => setDrag(null)}
+      onPointerDown={onDown('move')}
       className={cn(
-        'group absolute flex gap-2 overflow-hidden rounded-[10px] border-l-[3px] pr-2 pl-2.5 text-left select-none',
-        short ? 'items-center py-0.5' : 'items-start py-1.5',
-        interactive && (drag?.mode === 'move' && drag.moved ? 'z-20 cursor-grabbing shadow-lg' : 'cursor-grab'),
+        'group @container absolute flex gap-2 overflow-hidden border-l-[3px] pr-1.5 pl-2 text-left select-none',
+        seg.first ? 'rounded-t-[10px]' : 'border-t border-dashed',
+        seg.last ? 'rounded-b-[10px]' : '',
+        short ? 'items-center py-0' : 'items-start py-1',
+        interactive && (dragging ? 'z-20 cursor-grabbing shadow-lg' : 'cursor-grab'),
         done && 'opacity-60',
       )}
       style={
         {
           '--c': color,
-          top: minuteToY(start) + 1,
-          height: (dur / 60) * HOUR_PX - 3,
-          left: `calc(62px + ${width} * ${pos.col})`,
+          top: yIn(seg.s, col, hp) + 1,
+          height: h,
+          left: `calc(${GUTTER + 4}px + ${width} * ${pos.col})`,
           width: `calc(${width} - 4px)`,
           borderColor: 'var(--c)',
           background: 'color-mix(in srgb, var(--c) 14%, var(--canvas))',
@@ -256,9 +348,13 @@ function Block({
     >
       <PenCheck task={task} size={16} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
       <div className={cn('min-w-0 flex-1', short && 'flex items-center gap-2')}>
-        <div className={cn('truncate text-sm font-medium', short && 'flex-1', done && 'text-cap line-through')}>{task.title}</div>
-        <div className="num shrink-0 truncate text-xs text-cap">
-          {clock(start)}–{clock(start + dur)}
+        <div className={cn('truncate text-sm font-medium', short && 'flex-1', done && 'text-cap line-through')}>
+          {!seg.first && '↳ '}
+          {task.title}
+        </div>
+        {/* khối thấp + hẹp: ưu tiên tên việc, ẩn giờ (vị trí trên lịch đã cho biết giờ) */}
+        <div className={cn('num shrink-0 truncate text-xs text-cap', short && 'hidden @[230px]:block')}>
+          {clock(range.s)}–{clock(range.e)}
         </div>
       </div>
       {interactive && (
@@ -270,17 +366,15 @@ function Block({
               e.stopPropagation()
               actions.unplan(task)
             }}
-            className="-mr-1 hidden size-6 shrink-0 items-center justify-center rounded-md text-cap group-hover:flex hover:bg-ink/10"
+            className="hidden size-6 shrink-0 items-center justify-center rounded-md text-cap group-hover:flex hover:bg-ink/10"
           >
             <X size={14} />
           </button>
-          <span
-            aria-hidden
-            onPointerDown={down('resize')}
-            className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize justify-center"
-          >
-            <span className="mt-0.5 h-[3px] w-8 rounded-full opacity-0 group-hover:opacity-100" style={{ background: 'color-mix(in srgb, var(--c) 55%, transparent)' }} />
-          </span>
+          {seg.last && (
+            <span aria-hidden onPointerDown={onDown('resize')} className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize justify-center">
+              <span className="mt-0.5 h-[3px] w-8 rounded-full opacity-0 group-hover:opacity-100" style={{ background: 'color-mix(in srgb, var(--c) 55%, transparent)' }} />
+            </span>
+          )}
         </>
       )}
     </div>
