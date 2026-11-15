@@ -1,11 +1,13 @@
 import { motion } from 'motion/react'
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
+import { groupByArea } from '../lib/groups'
 import { cn, isHeavy } from '../lib/tasks'
-import type { Task } from '../lib/types'
+import type { Task, TaskInput } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
+import { AreaHeading } from './AreaHeading'
 import { PenCheck } from './PenCheck'
 
 interface Quad {
@@ -17,7 +19,7 @@ interface Quad {
   bg: string
 }
 
-// Ngang: trái = chưa gấp, phải = gấp. Dọc: trên = tốn công, dưới = nhẹ.
+// Ngang: trái = chưa gấp, phải = gấp. Dọc: trên = việc nặng, dưới = việc nhẹ.
 const QUADS: Quad[] = [
   { key: 'plan', urgent: false, heavy: true, title: 'Lên kế hoạch', hint: 'nặng, chưa gấp · chia nhỏ ra', bg: 'bg-q-plan' },
   { key: 'now', urgent: true, heavy: true, title: 'Bắt tay ngay', hint: 'nặng + gấp', bg: 'bg-q-now' },
@@ -27,7 +29,14 @@ const QUADS: Quad[] = [
 
 const axis = 'text-xs font-semibold tracking-[0.06em] text-cap uppercase'
 
-/** Ma trận Gấp × Tốn công cho việc hôm nay. Kéo việc sang ô khác = đổi cờ Gấp / Tốn công. */
+/** Chỗ thả: ô nào, nhóm khu vực nào, vị trí chèn (tính trên danh sách đã bỏ việc đang kéo). */
+type DropAt = { quad: string; group: string; index: number }
+
+/**
+ * Ma trận Gấp × Nặng cho việc hôm nay. Trong mỗi ô: Công việc trước, Cá nhân sau.
+ * Kéo việc sang ô khác = đổi cờ Gấp / Nặng; kéo lên xuống trong ô = đổi thứ tự (lưu vào sort_order).
+ * `tasks` phải đã xếp theo compareManual.
+ */
 export function TodayMatrix({
   tasks,
   childrenOf,
@@ -38,13 +47,35 @@ export function TodayMatrix({
   focusId?: string
 }) {
   const update = useUpdateTask()
+  const { data: areas } = useAreas()
+  const { data: projects } = useProjects()
   const place = (t: Task) => ({ urgent: t.is_urgent, heavy: isHeavy(t, childrenOf.get(t.id) ?? []) })
+  const inQuad = (q: Quad) =>
+    tasks.filter((t) => {
+      const p = place(t)
+      return p.urgent === q.urgent && p.heavy === q.heavy
+    })
 
-  const drop = (t: Task, key: string) => {
-    const q = QUADS.find((x) => x.key === key)
+  const drop = (t: Task, at: DropAt) => {
+    const q = QUADS.find((x) => x.key === at.quad)
+    if (!q) return
     const now = place(t)
-    if (!q || (q.urgent === now.urgent && q.heavy === now.heavy)) return
-    update.mutate({ id: t.id, patch: { is_urgent: q.urgent, is_heavy: q.heavy } })
+    const sameQuad = q.urgent === now.urgent && q.heavy === now.heavy
+    // các việc cùng ô + cùng khu vực (trừ chính việc đang kéo), đúng thứ tự đang hiện
+    const group = groupByArea(inQuad(q), areas, projects).find((g) => g.key === at.group)?.tasks ?? []
+    const others = group.filter((x) => x.id !== t.id)
+    // at.index tính trên danh sách đã bỏ việc đang kéo → bằng vị trí cũ nghĩa là thả lại đúng chỗ
+    if (sameQuad && group.findIndex((x) => x.id === t.id) === at.index) return
+
+    const prev = others[at.index - 1]
+    const next = others[at.index]
+    const patch: TaskInput = {}
+    if (!sameQuad) Object.assign(patch, { is_urgent: q.urgent, is_heavy: q.heavy })
+    if (prev || next) {
+      const order = prev && next ? (prev.sort_order + next.sort_order) / 2 : prev ? prev.sort_order + 1 : next!.sort_order - 1
+      if (order !== t.sort_order) patch.sort_order = order
+    }
+    if (Object.keys(patch).length) update.mutate({ id: t.id, patch })
   }
 
   return (
@@ -56,11 +87,8 @@ export function TodayMatrix({
         <QuadBox
           key={q.key}
           quad={q}
-          label={i === 0 ? 'Tốn công' : i === 2 ? 'Nhẹ' : undefined}
-          tasks={tasks.filter((t) => {
-            const p = place(t)
-            return p.urgent === q.urgent && p.heavy === q.heavy
-          })}
+          label={i === 0 ? 'Nặng' : i === 2 ? 'Nhẹ' : undefined}
+          tasks={inQuad(q)}
           focusId={focusId}
           onDrop={drop}
         />
@@ -80,8 +108,11 @@ function QuadBox({
   label?: string
   tasks: Task[]
   focusId?: string
-  onDrop: (t: Task, key: string) => void
+  onDrop: (t: Task, at: DropAt) => void
 }) {
+  const { data: areas } = useAreas()
+  const { data: projects } = useProjects()
+  const groups = groupByArea(tasks, areas, projects)
   return (
     <>
       {label && (
@@ -90,8 +121,13 @@ function QuadBox({
       <section data-quad={quad.key} className={cn('min-h-44 rounded-[12px] border border-rule2 px-2.5 pt-2 pb-1', quad.bg)}>
         <h3 className="font-serif text-base leading-tight">{quad.title}</h3>
         <p className="mb-1 text-xs text-cap">{quad.hint}</p>
-        {tasks.map((t) => (
-          <MatrixItem key={t.id} task={t} focus={t.id === focusId} onDrop={onDrop} />
+        {groups.map((g) => (
+          <div key={g.key} data-group={g.key}>
+            <AreaHeading group={g} className="pt-2.5 pb-1.5" />
+            {g.tasks.map((t) => (
+              <MatrixItem key={t.id} task={t} group={g.key} focus={t.id === focusId} onDrop={onDrop} />
+            ))}
+          </div>
         ))}
         {!tasks.length && <p className="py-2 text-xs text-cap">Kéo việc vào đây</p>}
       </section>
@@ -99,20 +135,30 @@ function QuadBox({
   )
 }
 
-function MatrixItem({ task, focus, onDrop }: { task: Task; focus: boolean; onDrop: (t: Task, key: string) => void }) {
+function MatrixItem({
+  task,
+  group,
+  focus,
+  onDrop,
+}: {
+  task: Task
+  group: string
+  focus: boolean
+  onDrop: (t: Task, at: DropAt) => void
+}) {
   const open = useOpenTask()
   const actions = useTaskActions()
   const { data: projects } = useProjects()
-  const { data: areas } = useAreas()
+  const project = projects?.find((p) => p.id === task.project_id)
   const node = useRef<HTMLDivElement>(null)
   const dragged = useRef(false)
-  const area = areas?.find((a) => a.id === (task.area_id ?? projects?.find((p) => p.id === task.project_id)?.area_id))
   const late = isOverdue(task)
   const when = late ? dueLabel(task) : !task.all_day && task.due_at ? formatClock(task.due_at) : null
 
   return (
     <motion.div
       ref={node}
+      data-task-id={task.id}
       drag
       dragSnapToOrigin
       dragMomentum={false}
@@ -123,11 +169,22 @@ function MatrixItem({ task, focus, onDrop }: { task: Task; focus: boolean; onDro
       onDragEnd={(e) => {
         // tìm ô đang nằm dưới ngón tay (bỏ qua chính việc đang kéo)
         const pt = 'changedTouches' in e ? e.changedTouches[0] : e
-        const target = document
+        const quad = document
           .elementsFromPoint(pt.clientX, pt.clientY)
           .find((el) => !node.current?.contains(el))
           ?.closest<HTMLElement>('[data-quad]')
-        if (target?.dataset.quad) onDrop(task, target.dataset.quad)
+        if (quad?.dataset.quad) {
+          // vị trí chèn: trước việc đầu tiên (cùng khu vực, trong ô đó) có tâm nằm dưới điểm thả
+          const rows = [...quad.querySelectorAll<HTMLElement>(`[data-group="${group}"] [data-task-id]`)].filter(
+            (el) => el !== node.current,
+          )
+          let index = rows.findIndex((el) => {
+            const r = el.getBoundingClientRect()
+            return r.top + r.height / 2 > pt.clientY
+          })
+          if (index < 0) index = rows.length
+          onDrop(task, { quad: quad.dataset.quad, group, index })
+        }
         setTimeout(() => {
           dragged.current = false
         }, 0)
@@ -144,11 +201,17 @@ function MatrixItem({ task, focus, onDrop }: { task: Task; focus: boolean; onDro
       <div className="min-w-0 flex-1 text-sm leading-snug font-medium break-words">
         {focus && <span className="text-teal">★ </span>}
         {task.title}
-        <div className="text-xs font-medium text-cap">
-          {when && <span className={cn(late && 'font-semibold text-oxblood')}>{when}</span>}
-          {when && area && ' · '}
-          {area?.icon}
-        </div>
+        {(when || project) && (
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-cap">
+            {when && <span className={cn(late && 'font-semibold text-oxblood')}>{when}</span>}
+            {project && (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span className="pcolor size-2 shrink-0 rounded-full" style={{ '--c': project.color } as CSSProperties} />
+                <span className="truncate">{project.name}</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </motion.div>
   )

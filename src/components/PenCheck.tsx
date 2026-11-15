@@ -2,15 +2,13 @@ import { motion } from 'motion/react'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
 
-const RING = ['border-ring', 'border-prio-low', 'border-prio-mid', 'border-prio-high']
-
-/** Ô tròn hoàn thành: viền theo mức ưu tiên; khi xong, dấu tích được vẽ như nét bút. */
+/** Ô tròn hoàn thành: viền cam nếu việc Gấp; khi xong, dấu tích được vẽ như nét bút. */
 export function PenCheck({
   task,
   size = 24,
   onToggle,
 }: {
-  task: Pick<Task, 'status' | 'priority'>
+  task: Pick<Task, 'status' | 'is_urgent'>
   size?: number
   onToggle: () => void
 }) {
@@ -30,7 +28,7 @@ export function PenCheck({
       <span
         className={cn(
           'flex items-center justify-center rounded-full border-2 transition-colors',
-          done ? 'border-forest bg-forest' : RING[task.priority] ?? 'border-ring',
+          done ? 'border-forest bg-forest' : task.is_urgent ? 'border-prio-high' : 'border-ring',
         )}
         style={{ width: size, height: size }}
       >

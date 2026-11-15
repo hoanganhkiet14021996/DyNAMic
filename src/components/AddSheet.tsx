@@ -3,21 +3,16 @@ import { ChevronRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useAreas, useCreateTag, useCreateTask, useDeleteTask, useProjects, useSetTaskTags, useTags } from '../lib/api'
+import { useAreas, useCreateTask, useDeleteTask, useProjects } from '../lib/api'
 import { fromInputs, today } from '../lib/dates'
 import { cn, newId } from '../lib/tasks'
 import { useAddSheet } from '../lib/useSheets'
+import { AreaLabel } from './AreaHeading'
 import { Chip } from './ui/Chip'
+import { ProjectChips } from './ProjectChips'
 import { Sheet } from './ui/Sheet'
 
 type DueChoice = 'today' | 'tomorrow' | 'week' | 'custom' | null
-
-const PRIORITY_CHIP = [
-  { label: 'Ưu tiên', cls: '' },
-  { label: 'Thấp', cls: 'border-prio-low text-prio-low' },
-  { label: 'Trung bình', cls: 'border-prio-mid text-prio-mid' },
-  { label: 'Cao', cls: 'border-prio-high text-prio-high' },
-]
 
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
 
@@ -74,18 +69,14 @@ function AddBody() {
   const defaults = useContextDefaults()
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
-  const { data: tags } = useTags()
   const create = useCreateTask()
   const del = useDeleteTask()
-  const createTag = useCreateTag()
-  const setTags = useSetTaskTags()
 
   const [title, setTitle] = useState('')
   const [due, setDue] = useState<DueChoice>(defaults.due)
   const [custom, setCustom] = useState(defaults.custom)
   const [areaId, setAreaId] = useState<string | null>(defaults.area)
   const [projectId, setProjectId] = useState<string | null>(defaults.project)
-  const [priority, setPriority] = useState(0)
   const [urgent, setUrgent] = useState(false)
   const [heavy, setHeavy] = useState(false)
   const [more, setMore] = useState(false)
@@ -93,19 +84,14 @@ function AddBody() {
   const [notes, setNotes] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault()
     let text = title.trim()
     if (!text) return
-    // Phím tắt: !1 !2 !3 = ưu tiên, #tag = gắn tag (vẫn dùng được, nhưng không bắt buộc phải nhớ)
-    let prio = priority
-    text = text.replace(/(^|\s)!([1-3])(?=\s|$)/g, (_m, sp, p) => {
-      prio = Number(p)
-      return sp
-    })
-    const tagNames: string[] = []
-    text = text.replace(/(^|\s)#([\p{L}\p{N}_-]+)/gu, (_m, sp, name) => {
-      tagNames.push(name)
+    // Phím tắt: gõ "!" (hoặc !1 !2 !3 như trước) = Gấp
+    let isUrgent = urgent
+    text = text.replace(/(^|\s)![1-3]?(?=\s|$)/g, (_m, sp) => {
+      isUrgent = true
       return sp
     })
     text = text.replace(/\s+/g, ' ').trim()
@@ -113,43 +99,28 @@ function AddBody() {
 
     const date = dueDate(due, custom) || (time ? ymd(new Date()) : '')
     const id = newId()
-    const created = create
+    create
       .mutateAsync({
         id,
         title: text,
-        priority: prio,
         area_id: areaId,
         project_id: projectId,
         notes: notes.trim() || null,
         // chỉ gửi khi được chọn (cột is_heavy cần chạy SQL mới có)
-        ...(urgent && { is_urgent: true }),
+        ...(isUrgent && { is_urgent: true }),
         ...(heavy && { is_heavy: true }),
         ...fromInputs(date, time),
       })
-      .then(() => true)
-      .catch(() => {
-        toast.error('Không lưu được việc, thử lại nhé')
-        return false
-      })
+      .catch(() => toast.error('Không lưu được việc, thử lại nhé'))
 
     // Việc hiện ngay (optimistic); sẵn sàng thêm việc tiếp theo
     setTitle('')
     setNotes('')
     setTime('')
-    setPriority(0)
     setUrgent(false)
     setHeavy(false)
     inputRef.current?.focus()
     toast(`Đã thêm “${text}”`, { action: { label: 'Hoàn tác', onClick: () => del.mutate(id) } })
-
-    if (tagNames.length) {
-      const ids: string[] = []
-      for (const name of tagNames) {
-        const existing = tags?.find((t) => t.name.toLowerCase() === name.toLowerCase())
-        ids.push(existing ? existing.id : (await createTag.mutateAsync({ name })).id)
-      }
-      if (await created) setTags.mutate({ taskId: id, tagIds: ids })
-    }
   }
 
   const customLabel = custom ? format(new Date(custom + 'T00:00'), 'dd/MM') : 'Chọn…'
@@ -204,22 +175,25 @@ function AddBody() {
               setProjectId(null)
             }}
           >
-            {a.icon} {a.name}
+            <AreaLabel area={a} plain={areaId === a.id} />
           </Chip>
         ))}
-        <button
-          type="button"
-          onClick={() => setPriority((priority + 1) % 4)}
-          className={cn('chip', PRIORITY_CHIP[priority].cls)}
-          aria-label={`Mức ưu tiên: ${PRIORITY_CHIP[priority].label}`}
-        >
-          ⚑ {PRIORITY_CHIP[priority].label}
-        </button>
+      </div>
+      {areaId && (
+        <ProjectChips
+          className="mt-2"
+          projects={projects?.filter((p) => !p.archived && p.area_id === areaId) ?? []}
+          value={projectId}
+          onChange={setProjectId}
+        />
+      )}
+
+      <div className="mt-2 flex flex-wrap gap-2">
         <Chip selected={urgent} onClick={() => setUrgent(!urgent)}>
           🔥 Gấp
         </Chip>
         <Chip selected={heavy} onClick={() => setHeavy(!heavy)}>
-          🏋️ Tốn công
+          🏋️ Việc nặng
         </Chip>
       </div>
 
@@ -230,7 +204,7 @@ function AddBody() {
         className="mt-3.5 flex min-h-11 items-center gap-1 text-sm font-medium text-cap"
       >
         <ChevronRight size={14} className={cn('transition-transform', more && 'rotate-90')} /> Thêm chi tiết
-        {!more && <span className="font-normal"> · giờ, project, ghi chú</span>}
+        {!more && <span className="font-normal"> · giờ, ghi chú</span>}
       </button>
 
       {more && (
@@ -238,19 +212,6 @@ function AddBody() {
           <div className="flex items-center gap-2">
             <label className="label w-12 shrink-0">Giờ</label>
             <input type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="label w-12 shrink-0">Project</label>
-            <select className="input" value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value || null)}>
-              <option value="">— Không —</option>
-              {projects
-                ?.filter((p) => !p.archived && (!areaId || p.area_id === areaId))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </select>
           </div>
           <textarea className="input min-h-20" placeholder="Ghi chú, link…" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>

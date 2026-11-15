@@ -1,8 +1,8 @@
 import { format } from 'date-fns'
 import { useState } from 'react'
-import type { Task } from '../lib/types'
 import { vi } from 'date-fns/locale'
 import { useAuth } from '../auth/useAuth'
+import { AreaHeading } from '../components/AreaHeading'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState, FoldedDone, SortableTaskRows } from '../components/TaskGroup'
 import { TodayMatrix } from '../components/TodayMatrix'
@@ -10,6 +10,7 @@ import { ProgressRing } from '../components/ui/ProgressRing'
 import { WeekStrip } from '../components/WeekStrip'
 import { useAreas, useProjects } from '../lib/api'
 import { displayName } from '../lib/auth'
+import { groupByArea } from '../lib/groups'
 import { isDueToday, isOverdue } from '../lib/dates'
 import { greetingPhrase, pickFocus, pickNudges, streakDays, todayActive, todaySummary, weekStrip } from '../lib/insights'
 import { cn, compareManual, useTaskIndex } from '../lib/tasks'
@@ -52,14 +53,9 @@ export function TodayPage() {
 
   const rest = todayActive(roots)
   const week = weekStrip(roots, now)
-  // Chia theo khu vực (Công việc / Cá nhân / ...); trong mỗi nhóm theo thứ tự tự kéo thả
-  const areaOf = (t: Task) => t.area_id ?? projects?.find((p) => p.id === t.project_id)?.area_id ?? null
-  const groups = [
-    ...(areas ?? []).map((a) => ({ key: a.id, title: `${a.icon ? a.icon + ' ' : ''}${a.name}`, tasks: rest.filter((t) => areaOf(t) === a.id) })),
-    { key: 'none', title: 'Chưa phân loại', tasks: rest.filter((t) => !areaOf(t) || !areas?.some((a) => a.id === areaOf(t))) },
-  ]
-    .map((g) => ({ ...g, tasks: g.tasks.sort(compareManual) }))
-    .filter((g) => g.tasks.length > 0)
+  // Chia theo khu vực (Công việc ở trên, Cá nhân ở dưới); trong mỗi nhóm theo thứ tự tự kéo thả
+  const sorted = [...rest].sort(compareManual)
+  const groups = groupByArea(sorted, areas, projects)
 
   const empty = sum.total - sum.done === 0
 
@@ -136,18 +132,23 @@ export function TodayPage() {
           )}
 
           {view === 'matrix' && rest.length > 0 && (
-            <TodayMatrix tasks={[...rest].sort(compareManual)} childrenOf={children} focusId={focus?.id} />
+            <TodayMatrix tasks={sorted} childrenOf={children} focusId={focus?.id} />
           )}
 
           {view === 'list' && groups.map((g) => {
             const late = g.tasks.filter(isOverdue).length
             return (
               <section key={g.key}>
-                <h2 className="flex items-baseline justify-between px-5 pt-5 pb-2">
-                  <span className="font-serif text-xl leading-tight font-normal">{g.title}</span>
-                  <span className={cn('text-sm', late ? 'font-semibold text-oxblood' : 'text-cap')}>
-                    {late ? `${late} quá hạn` : `${g.tasks.length} việc`}
-                  </span>
+                <h2 className="px-5 pt-5 pb-2 font-normal">
+                  <AreaHeading
+                    group={g}
+                    size="lg"
+                    right={
+                      <span className={cn('shrink-0 text-sm', late ? 'font-semibold text-oxblood' : 'text-cap')}>
+                        {late ? `${late} quá hạn` : `${g.tasks.length} việc`}
+                      </span>
+                    }
+                  />
                 </h2>
                 <SortableTaskRows
                   tasks={g.tasks}

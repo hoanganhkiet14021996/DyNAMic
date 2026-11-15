@@ -5,6 +5,7 @@ import { NAV_ITEMS } from '../lib/nav'
 import { cn } from '../lib/tasks'
 import { useAddSheet } from '../lib/useSheets'
 import { AddSheet } from './AddSheet'
+import { AreaLabel } from './AreaHeading'
 import { BottomNav } from './BottomNav'
 import { TaskSheetHost } from './TaskSheet'
 
@@ -34,8 +35,8 @@ function Rail() {
       ))}
       {areas?.map((a) => (
         <div key={a.id} className="mt-4">
-          <NavLink to={`/area/${a.id}`} className="label block px-3 pb-1">
-            {a.icon} {a.name}
+          <NavLink to={`/area/${a.id}`} className="flex min-h-9 items-center px-3 text-sm font-semibold">
+            <AreaLabel area={a} size={16} />
           </NavLink>
           {projects
             ?.filter((p) => p.area_id === a.id && !p.archived)

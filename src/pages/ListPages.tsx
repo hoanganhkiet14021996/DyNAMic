@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyState, SectionLabel, SortableTaskRows, TaskRows } from '../components/TaskGroup'
+import { AreaSplit, EmptyState, SectionLabel, SortableTaskRows, TaskRows } from '../components/TaskGroup'
 import { dayLabel } from '../lib/dates'
 import { compareManual, useTaskIndex } from '../lib/tasks'
 import type { Task } from '../lib/types'
@@ -42,7 +42,7 @@ export function DonePage() {
       {[...byDay].map(([key, tasks]) => (
         <section key={key}>
           <SectionLabel right={`${tasks.length} việc`}>{dayLabel(new Date(key + 'T00:00'))}</SectionLabel>
-          <TaskRows tasks={tasks} childrenOf={children} showDue={false} />
+          <AreaSplit tasks={tasks} render={(ts) => <TaskRows tasks={ts} childrenOf={children} showDue={false} />} />
         </section>
       ))}
     </>

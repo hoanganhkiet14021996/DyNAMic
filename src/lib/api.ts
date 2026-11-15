@@ -114,7 +114,8 @@ export function useCreateTask() {
   const o = useOptimisticTasks()
   return useMutation({
     mutationFn: async (input: TaskInput & { id: string; title: string }) => {
-      must(await supabase.from('dyn_tasks').insert(input))
+      // gửi luôn sort_order (= thời điểm tạo) để việc mới nằm cuối danh sách cả sau khi tải lại, và kéo thả tính đúng
+      must(await supabase.from('dyn_tasks').insert({ sort_order: Date.now(), ...input }))
     },
     onMutate: (input) => {
       const now = new Date().toISOString()

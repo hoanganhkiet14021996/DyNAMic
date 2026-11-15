@@ -32,10 +32,11 @@ export interface Task {
   title: string
   notes: string | null
   status: TaskStatus
+  /** Không còn dùng trên giao diện (đã thay bằng Gấp) — cột vẫn giữ trong DB */
   priority: number
   is_urgent: boolean
   is_important: boolean
-  /** Tốn công (ma trận Hôm nay). null = tự đoán theo subtask */
+  /** Việc nặng (ma trận Hôm nay). null = tự đoán theo subtask */
   is_heavy: boolean | null
   due_at: string | null
   start_at: string | null
@@ -53,13 +54,6 @@ export interface Task {
 export type TaskInput = Partial<Omit<Task, 'id' | 'created_at' | 'updated_at' | 'task_tags'>> & {
   title?: string
 }
-
-export const PRIORITIES = [
-  { value: 0, label: 'Không' },
-  { value: 1, label: 'Thấp' },
-  { value: 2, label: 'Trung bình' },
-  { value: 3, label: 'Cao' },
-] as const
 
 export const STATUSES: { value: TaskStatus; label: string }[] = [
   { value: 'todo', label: 'Cần làm' },

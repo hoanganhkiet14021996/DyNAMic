@@ -37,6 +37,8 @@
   --hl: #e8bd3a;
   --hl-alpha: 70%;
   --lift: 0%; /* làm sáng màu project trên nền tối */
+  --area-work: #24508f; /* khu vực Công việc (xanh dương mực) */
+  --area-life: #2f7a4b; /* khu vực Cá nhân (xanh lá rừng) */
   --overlay: rgba(0, 0, 0, 0.42);
   color-scheme: light;
 }
@@ -70,6 +72,8 @@
   --hl: #ffc934;
   --hl-alpha: 38%;
   --lift: 45%;
+  --area-work: #a9c8ff;
+  --area-life: #9be8b4;
   --overlay: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }

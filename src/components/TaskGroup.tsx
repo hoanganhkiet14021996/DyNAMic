@@ -2,7 +2,9 @@ import { ChevronRight, GripVertical } from 'lucide-react'
 import { Reorder, useDragControls, type DragControls } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useReorderTasks } from '../lib/api'
+import { useAreas, useProjects, useReorderTasks } from '../lib/api'
+import { groupByArea } from '../lib/groups'
+import { AreaHeading } from './AreaHeading'
 import { cn, reorderPatch } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { NotepadDoodle } from './Doodle'
@@ -14,6 +16,29 @@ export function SectionLabel({ children, right, tone }: { children: ReactNode; r
       <span>{children}</span>
       {right && <span className="font-medium tracking-normal normal-case">{right}</span>}
     </div>
+  )
+}
+
+/**
+ * Chia danh sách theo khu vực (Công việc ở trên, Cá nhân ở dưới): mỗi nhóm một tiêu đề nhỏ + `render(tasks)`.
+ * Giữ nguyên thứ tự việc như danh sách truyền vào.
+ */
+export function AreaSplit({ tasks, render }: { tasks: Task[]; render: (tasks: Task[]) => ReactNode }) {
+  const { data: areas } = useAreas()
+  const { data: projects } = useProjects()
+  return (
+    <>
+      {groupByArea(tasks, areas, projects).map((g) => (
+        <section key={g.key}>
+          <AreaHeading
+            group={g}
+            className="px-5 pt-4 pb-2"
+            right={<span className="text-sm font-medium text-cap">{g.tasks.length}</span>}
+          />
+          {render(g.tasks)}
+        </section>
+      ))}
+    </>
   )
 }
 

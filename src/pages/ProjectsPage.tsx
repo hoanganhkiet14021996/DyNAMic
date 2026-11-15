@@ -1,21 +1,16 @@
 import { Plus, Search } from 'lucide-react'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { AreaHeading } from '../components/AreaHeading'
+import { areaLike } from '../lib/groups'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyState, TaskRows } from '../components/TaskGroup'
+import { AreaSplit, EmptyState, TaskRows } from '../components/TaskGroup'
 import { ProgressLine } from '../components/ui/ProgressLine'
 import { useAreas, useCreateArea, useCreateProject, useProjects } from '../lib/api'
 import { cn, compareTasks, newId, useTaskIndex } from '../lib/tasks'
 import { completion, PROJECT_COLORS } from '../lib/projects'
+import { fold } from '../lib/text'
 
-/** Bỏ dấu tiếng Việt để tìm "hop" ra "họp". */
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
 
 export function ProjectsPage() {
   const { roots, children, isLoading } = useTaskIndex()
@@ -48,7 +43,7 @@ export function ProjectsPage() {
       {needle ? (
         <div className="mt-3">
           {results.length ? (
-            <TaskRows tasks={results} childrenOf={children} showDue />
+            <AreaSplit tasks={results} render={(ts) => <TaskRows tasks={ts} childrenOf={children} showDue />} />
           ) : (
             <EmptyState title="Không tìm thấy">Thử gõ ít chữ hơn hoặc bỏ dấu.</EmptyState>
           )}
@@ -70,11 +65,14 @@ export function ProjectsPage() {
               const ps = (projects ?? []).filter((p) => p.area_id === a.id && !p.archived)
               return (
                 <section key={a.id} className="mx-5 mt-5">
-                  <Link to={`/area/${a.id}`} className="flex items-baseline justify-between border-b border-ink pb-1.5">
-                    <h2 className="font-serif text-lg font-normal">
-                      {a.icon} {a.name}
+                  <Link to={`/area/${a.id}`} className="block border-b border-rule2 pb-2">
+                    <h2 className="font-normal">
+                      <AreaHeading
+                        group={areaLike(a)}
+                        size="lg"
+                        right={<span className="num font-serif text-lg text-teal">{completion(areaRoots)}%</span>}
+                      />
                     </h2>
-                    <span className="num font-serif text-lg text-teal">{completion(areaRoots)}%</span>
                   </Link>
                   {ps.map((p) => {
                     const pr = roots.filter((t) => t.project_id === p.id)
@@ -114,7 +112,7 @@ function NewProject({ areaId, count }: { areaId: string; count: number }) {
     e.preventDefault()
     const n = name.trim()
     if (!n) return
-    create.mutate({ id: newId(), name: n, area_id: areaId, color: PROJECT_COLORS[count % PROJECT_COLORS.length] })
+    create.mutate({ id: newId(), name: n, area_id: areaId, color: PROJECT_COLORS[count % PROJECT_COLORS.length].value })
     setName('')
     setOpen(false)
   }

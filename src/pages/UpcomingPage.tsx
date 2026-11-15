@@ -15,7 +15,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
-import { FoldedDone, SectionLabel, SortableTaskRows, TaskRows } from '../components/TaskGroup'
+import { AreaSplit, FoldedDone, SectionLabel, SortableTaskRows, TaskRows } from '../components/TaskGroup'
 import { isOverdue } from '../lib/dates'
 import { cn, compareManual, compareTasks, useTaskIndex } from '../lib/tasks'
 import type { Task } from '../lib/types'
@@ -176,12 +176,12 @@ export function UpcomingPage() {
             <SectionLabel tone="danger" right={`${overdue.length} việc`}>
               Quá hạn
             </SectionLabel>
-            <TaskRows tasks={overdue} childrenOf={children} showDue dense />
+            <AreaSplit tasks={overdue} render={(ts) => <TaskRows tasks={ts} childrenOf={children} showDue dense />} />
           </>
         )}
 
         <SectionLabel right={open.length ? `${open.length} việc` : undefined}>{dayTitle(selected, now)}</SectionLabel>
-        <SortableTaskRows tasks={open} childrenOf={children} dense />
+        <AreaSplit tasks={open} render={(ts) => <SortableTaskRows tasks={ts} childrenOf={children} dense />} />
         <button
           onClick={add.open}
           className="flex min-h-11 w-full items-center gap-3 border-t border-rule px-5 text-left text-sm text-cap"

@@ -23,7 +23,7 @@ export function taskProgress(task: Task, children: Task[]) {
   return task.status === 'done' ? 100 : task.progress
 }
 
-/** Thứ tự mặc định: quá hạn → có deadline sớm → ưu tiên cao → thứ tự tạo. */
+/** Thứ tự mặc định: quá hạn → có deadline sớm → gấp → thứ tự tạo. */
 export function compareTasks(a: Task, b: Task) {
   const ao = isOverdue(a) ? 0 : 1
   const bo = isOverdue(b) ? 0 : 1
@@ -33,11 +33,11 @@ export function compareTasks(a: Task, b: Task) {
     if (!b.due_at) return -1
     return a.due_at < b.due_at ? -1 : 1
   }
-  if (a.priority !== b.priority) return b.priority - a.priority
+  if (a.is_urgent !== b.is_urgent) return a.is_urgent ? -1 : 1
   return a.sort_order - b.sort_order
 }
 
-/** "Tốn công" cho ma trận Hôm nay: theo lựa chọn của người dùng, chưa chọn thì việc có subtask = nặng. */
+/** "Việc nặng" cho ma trận Hôm nay: theo lựa chọn của người dùng, chưa chọn thì việc có subtask = nặng. */
 export function isHeavy(task: Task, subtasks: Task[]) {
   return task.is_heavy ?? subtasks.length > 0
 }

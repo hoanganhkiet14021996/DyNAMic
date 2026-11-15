@@ -1,6 +1,7 @@
 import { LogOut, Trash2 } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/useAuth'
+import { AreaIcon } from '../components/AreaHeading'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { PageHeader } from '../components/PageHeader'
 import { Chip } from '../components/ui/Chip'
@@ -8,9 +9,7 @@ import {
   useAreas,
   useCreateArea,
   useDeleteArea,
-  useDeleteTag,
   useProjects,
-  useTags,
   useUpdateArea,
   useUpdateProject,
 } from '../lib/api'
@@ -81,7 +80,6 @@ export function SettingsPage() {
       </Card>
 
       <AreasCard />
-      <TagsCard />
       <ArchivedProjectsCard />
 
       <Card title="Tài khoản">
@@ -119,12 +117,7 @@ function AreasCard() {
       <div className="space-y-2">
         {areas?.map((a) => (
           <div key={a.id} className="flex items-center gap-2">
-            <input
-              defaultValue={a.icon ?? ''}
-              onBlur={(e) => e.target.value !== (a.icon ?? '') && update.mutate({ id: a.id, icon: e.target.value || null })}
-              className="input w-14 text-center"
-              aria-label="Icon"
-            />
+            <AreaIcon area={a} />
             <input
               defaultValue={a.name}
               onBlur={(e) => {
@@ -154,31 +147,6 @@ function AreasCard() {
             enterKeyHint="done"
           />
         </form>
-      </div>
-    </Card>
-  )
-}
-
-function TagsCard() {
-  const { data: tags } = useTags()
-  const del = useDeleteTag()
-  if (!tags?.length) return null
-  return (
-    <Card title="Tag">
-      <div className="flex flex-wrap gap-2">
-        {tags.map((t) => (
-          <span key={t.id} className="chip gap-1 pr-1.5">
-            #{t.name}
-            <ConfirmButton
-              className="min-h-8 rounded-full px-2 text-cap"
-              ariaLabel={`Xóa tag ${t.name}`}
-              confirmLabel="xóa?"
-              onConfirm={() => del.mutate(t.id)}
-            >
-              ×
-            </ConfirmButton>
-          </span>
-        ))}
       </div>
     </Card>
   )

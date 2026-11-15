@@ -21,7 +21,11 @@
 
 ---
 
-## ▶️ Đang ở đâu & bước tiếp theo (cập nhật 2026-10-17)
+## ▶️ Đang ở đâu & bước tiếp theo (cập nhật 2026-11-15)
+
+**Mới nhất (2026-11-15, đã push):** bỏ Ưu tiên (chỉ còn Gấp), "Việc nặng" thay "Tốn công", gắn việc vào project (chip + "Thêm việc có sẵn"), chia Công việc/Cá nhân mọi danh sách với icon + màu riêng, kéo đổi chỗ trong ma trận, chọn màu project. Người dùng sẽ nâng cấp tiếp ở session sau → hỏi họ muốn làm gì; các việc còn mở: sửa theo audit (Phase 1.5), Phase 2 nhắc việc. Phần dưới đây là ghi chú cũ (2026-10-17).
+
+### (ghi chú cũ)
 
 **Trạng thái:** **giao diện mới (Phase 1.5) đã code xong và chạy được** (Fraunces + Inter, nâu+teal sáng / 2 màu teal tối, thanh dưới, bảng trượt). Dữ liệu vẫn trên Supabase thật (bảng `dyn_*`); `npm run demo` xem được không cần đăng nhập. **Chưa thử với tài khoản thật và chưa thử trên iPhone** (chỉ kiểm tra bằng chế độ demo + trình duyệt giả lập iPhone). Chưa push, chưa có repo GitHub.
 
@@ -96,7 +100,12 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - [x] **Ma trận Gấp × Tốn công** trên Hôm nay (2026-11-03, ý của người dùng): nút chuyển "☰ Danh sách | ▦ Ma trận" (nhớ bằng localStorage `dyn.todayView`). Ngang: trái chưa gấp / phải gấp (cờ `is_urgent`); dọc: trên tốn công / dưới nhẹ (cột mới **`is_heavy`** boolean, null = tự đoán: có subtask = nặng, `isHeavy()`). 4 ô: Lên kế hoạch · Bắt tay ngay · Lúc rảnh · Làm luôn. Kéo việc sang ô khác = đổi 2 cờ. Chip "🔥 Gấp" + "🏋️ Tốn công" ở bảng Thêm việc, "🏋️ Tốn công" ở bảng chi tiết. `src/components/TodayMatrix.tsx`
 - [x] 👤 Chạy SQL thêm cột `is_heavy` (xong 2026-11-03) (dòng `alter table public.dyn_tasks add column if not exists is_heavy boolean;` trong `D:\AI Work\supabase_schema.sql`) — chưa chạy thì kéo trong ma trận / chip Tốn công sẽ báo lỗi lưu
 - [x] App tự cập nhật khi quay lại tab (`registerSW` trong `main.tsx`): tab mở cả ngày trên máy công ty trước đây cứ chạy bản cũ
-- [ ] **Bỏ hashtag khỏi giao diện** (người dùng nói "không cần", 2026-10-24): ẩn `#tag` ở `TaskRow` (cả dạng thường và `dense`), bỏ phần tag trong `TaskSheet`, bỏ hướng dẫn `#tag` ở bảng Thêm việc (có thể giữ `!1 !2 !3`)
+- [x] **Bỏ hashtag khỏi giao diện** (2026-11-15): hết ở dòng việc, bảng Thêm việc / Chi tiết, Cài đặt
+- [x] **Bỏ cờ ⚑ Ưu tiên** (2026-11-15): chỉ còn 🔥 Gấp. Vòng tích viền cam = việc gấp; "Nên làm trước" + `compareTasks` xét Gấp thay vì priority. Gõ `!` (hoặc `!1..3`) ở ô Thêm việc = Gấp. Bỏ luôn chip ⭐ Quan trọng. Cột `priority` / `is_important` vẫn trong DB
+- [x] **"Tốn công" → "Việc nặng"** (trục ma trận: Nặng / Nhẹ; cột vẫn là `is_heavy`). Chip 🔥 Gấp + 🏋️ Việc nặng nằm ngay hàng chip đầu của bảng Chi tiết
+- [x] **Gắn việc vào project** (2026-11-15): chip "Khu vực · Project" ở bảng Chi tiết mở bảng chọn khu vực + chip project (`ProjectChips`); bảng Thêm việc hiện chip project khi đã chọn khu vực; trang Project có nút "Thêm việc có sẵn vào project" (`PickTasksSheet`: tìm không dấu, tích nhiều việc, Hoàn tác)
+- [x] **Chia Công việc (trên) / Cá nhân (dưới)** ở mọi danh sách: Hôm nay, Sắp tới (cả Quá hạn), trong từng ô Ma trận, kết quả tìm kiếm, Đã xong. Dùng chung `groupByArea` (`src/lib/groups.ts`) + `AreaSplit` (`TaskGroup.tsx`)
+- [x] **Ma trận: kéo đổi chỗ trong cùng ô** + thả vào giữa danh sách khi sang ô khác (`sort_order` = trung điểm 2 việc kề). Sửa lỗi kèm theo: việc mới tạo không gửi `sort_order` lên server (bị mặc định 0) → giờ gửi `Date.now()` để việc mới nằm cuối và kéo thả tính đúng
 
 ### Phase 2 — Nhắc việc (trọng tâm) *làm sau Phase 1.5*
 - [ ] Bảng `dyn_reminders`: nhiều lần nhắc / 1 việc; mặc định nhắc trước deadline 15 phút
@@ -141,8 +150,10 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 | 2026-10-17 | Schema dùng chung cho mọi app đặt ở **`D:\AI Work\supabase_schema.sql`** |
 | 2026-10-17 | Giao diện mới: phong cách Opennote chỉnh cho điện thoại; **font Fraunces (tiêu đề/số) + Inter (chữ việc)**; thanh dưới + bảng trượt; ngày chỉ là dòng phụ, câu chào 16px |
 | 2026-10-17 | **Theme sáng H**: nền ngà `#fbf6e9`, mực ấm `#26251e`, nút nâu `#4a2c0a`, thẻ/tiến độ/tab teal `#0c4243`. **Theme tối D4**: đúng 2 màu teal (nền `#0f4a4d`, điểm nhấn `#a8f0e6`), chữ trắng |
+| 2026-11-15 | Người dùng **tự chọn màu project** (12 màu tông vừa, không đậm). Màu cũ tím `#a855f7` / xanh lá `#22c55e` của project đã có vẫn giữ cho tới khi đổi |
 | 2026-10-17 | Màu project: xanh dương đậm `#1e4f8f` (bản tối `#7db4ff` để đủ tương phản), thay xanh dương nhạt `#0ea5e9` |
 | 2026-10-17 | Không dùng Hind (không có gói tiếng Việt); không dùng navy (không hợp nền ngà) |
+| 2026-11-15 | **Bỏ mức Ưu tiên**, chỉ dùng cờ **Gấp**; "Tốn công" đổi thành **"Việc nặng"** (Nặng / Nhẹ) |
 | 2026-10-24 | **Không cần hashtag (#tag)**: người dùng không dùng → bỏ khỏi giao diện (dòng việc, bảng Thêm việc / Chi tiết, bộ lọc). Bảng `dyn_tags` / `dyn_task_tags` cứ để nguyên trong DB, không cần xóa |
 
 ## 📝 Nhật ký
@@ -162,6 +173,10 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - **2026-10-24** — Màu ưu tiên riêng cho vòng tích (cao cam đỏ / vừa vàng / thấp xanh dương; đỏ rượu chỉ dành cho quá hạn). Làm lại đầu trang Hôm nay: vòng tiến độ lớn (`ui/ProgressRing`) + dải tuần mini (`WeekStrip`, `weekStrip()` trong insights) + danh sách việc **chia theo khu vực** (💼 Công việc / 🏠 Cá nhân / khu vực tự thêm / Chưa phân loại; trong mỗi nhóm: quá hạn → có giờ theo giờ → cả ngày; nhóm hiện "n quá hạn" màu đỏ). Đã thử dòng thời gian theo buổi + vạch "Bây giờ" rồi bỏ vì người dùng thấy lộn với việc cá nhân/công việc. Đã commit + push. Người dùng chưa ưng trang Hôm nay, sẽ dùng vài ngày rồi góp ý thêm.
 - **2026-11-03** — Kéo thả đổi thứ tự việc (chuột + chạm đều thử đạt ở demo). Máy công ty không thấy Hôm nay chia Công việc/Cá nhân: khả năng cao là tab cũ chạy bản trước 24/10 (app không tự kiểm tra bản mới) → thêm tự cập nhật khi quay lại tab. Lint sạch, build qua.
 - **2026-11-03** — Hôm nay: bỏ thẻ "Nên làm trước", tô sáng dòng việc tại chỗ; hàng việc gọn hơn; tiêu đề khu vực to hơn. Mockup 4 bố cục khác cho trang ở `design/today-layouts.html` (A nút chuyển Công việc/Cá nhân · B thẻ khu vực gập được · C chia theo mức gấp · D ma trận 4 ô), người dùng chọn **D2 (Gấp × Tốn công)** → đã code, nằm sau nút chuyển Danh sách / Ma trận. Người dùng đã chạy SQL `is_heavy`. Đã commit + push.
+- **2026-11-15** — Bỏ Ưu tiên + hashtag khỏi giao diện; "Tốn công" → "Việc nặng"; gắn việc vào project (chip trong bảng Chi tiết + "Thêm việc có sẵn" ở trang Project); chia Công việc/Cá nhân ở mọi danh sách và trong ma trận; kéo đổi chỗ trong ô ma trận; sửa `sort_order` của việc mới. Lint sạch, build qua, thử bằng demo (sáng/tối, kéo chuột trong ô + sang ô khác), audit không có lỗi mới. Chưa commit/push.
+- **2026-11-15** — Tiêu đề khu vực mới (`AreaHeading`): icon nét mảnh lucide trong ô bo góc nền nhạt (Công việc = `BriefcaseBusiness`, Cá nhân = `House`, khu vực tự thêm = `Folder`, Chưa phân loại = `Inbox`) + tên khu vực cùng màu riêng (token `--area-work` xanh dương mực / `--area-life` xanh lá rừng, có bản tối); ma trận hiện tiêu đề khu vực 16px và tên project dưới mỗi việc. Chưa commit/push.
+- **2026-11-15** — **Chọn màu project**: nút 🎨 (hoặc bấm chấm màu cạnh tên) ở trang Project mở bảng 12 màu tông vừa, sắc độ cách xa nhau (`ColorPicker`, bảng `PROJECT_COLORS` trong `src/lib/projects.ts` là `{ value, name }`; bản đậm đầu tiên bị chê "giống nhau quá"). Icon + màu khu vực mới dùng ở **mọi nơi** (`AreaLabel`): trang Dự án, trang Khu vực, dòng phụ trang Project, cột trái máy tính, chip khu vực ở bảng Thêm việc / Chi tiết. `areaColor` / `areaLike` ở `src/lib/groups.ts`. Đã bỏ ô sửa emoji khu vực trong Cài đặt (người dùng không cần), thay bằng ô icon chỉ để xem (`AreaIcon`). Công việc / Cá nhân nhận theo emoji 💼 🏠 đã lưu trong DB hoặc theo tên. Chưa commit/push.
+- **2026-11-15** — Bảng màu project đổi sang 12 màu tông vừa (bản đậm bị chê giống nhau); icon Hôm nay đổi từ ngôi nhà sang mặt trời (`Sun`, tránh trùng icon Cá nhân). Đã commit + push.
 - *(Ghi chú sự cố nhỏ: mockup đầu từng bị ghi đè nhầm; đã khôi phục thành `mockup-v1-nomnam.html`. Từ nay mỗi phiên bản mockup là một file riêng, không ghi đè.)*
 
 ---

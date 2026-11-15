@@ -2,22 +2,15 @@ import { format } from 'date-fns'
 import { ChevronRight, Plus, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import {
-  useAreas,
-  useCreateTag,
-  useCreateTask,
-  useDeleteTask,
-  useProjects,
-  useSetTaskTags,
-  useTags,
-  useUpdateTask,
-} from '../lib/api'
+import { useAreas, useCreateTask, useDeleteTask, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, fromInputs, isOverdue, toDateInput, toTimeInput } from '../lib/dates'
 import { cn, isHeavy, newId, taskProgress, useTaskIndex } from '../lib/tasks'
-import { PRIORITIES, STATUSES, type Task, type TaskInput } from '../lib/types'
+import { STATUSES, type Task, type TaskInput } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
+import { AreaLabel } from './AreaHeading'
 import { PenCheck } from './PenCheck'
+import { ProjectChips } from './ProjectChips'
 import { Chip } from './ui/Chip'
 import { ProgressLine } from './ui/ProgressLine'
 import { Sheet } from './ui/Sheet'
@@ -36,9 +29,7 @@ export function TaskSheetHost() {
   )
 }
 
-type Panel = 'due' | 'area' | 'prio' | null
-
-const PRIO_CLS = ['', 'border-prio-low text-prio-low', 'border-prio-mid text-prio-mid', 'border-prio-high text-prio-high']
+type Panel = 'due' | 'area' | null
 
 function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const update = useUpdateTask()
@@ -57,6 +48,8 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const saveDue = (d: string, t: string) => save(fromInputs(d, t))
   const progress = taskProgress(task, subtasks)
   const area = areas?.find((a) => a.id === task.area_id)
+  const project = projects?.find((p) => p.id === task.project_id)
+  const heavy = isHeavy(task, subtasks)
   const isSub = !!task.parent_id
   const toggle = (p: Panel) => setPanel(panel === p ? null : p)
 
@@ -92,13 +85,26 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
           📅 {task.due_at ? dueLabel(task) : 'Thêm hạn'}
         </Chip>
         {!isSub && (
-          <Chip selected={panel === 'area'} onClick={() => toggle('area')}>
-            {area ? `${area.icon ?? ''} ${area.name}` : 'Inbox'}
+          <Chip selected={panel === 'area'} onClick={() => toggle('area')} label="Khu vực và project">
+            {area ? (
+              <AreaLabel area={area} plain={panel === 'area'}>
+                <span className="shrink-0">{project ? ` · ${project.name}` : ' · + Project'}</span>
+              </AreaLabel>
+            ) : (
+              'Inbox'
+            )}
           </Chip>
         )}
-        <Chip selected={panel === 'prio'} onClick={() => toggle('prio')} className={cn(panel !== 'prio' && PRIO_CLS[task.priority])}>
-          ⚑ {PRIORITIES[task.priority].label === 'Không' ? 'Ưu tiên' : PRIORITIES[task.priority].label}
-        </Chip>
+        {!isSub && (
+          <>
+            <Chip selected={task.is_urgent} onClick={() => save({ is_urgent: !task.is_urgent })}>
+              🔥 Gấp
+            </Chip>
+            <Chip selected={heavy} onClick={() => save({ is_heavy: !heavy })}>
+              🏋️ Việc nặng
+            </Chip>
+          </>
+        )}
       </div>
 
       {panel === 'due' && (
@@ -161,19 +167,23 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
                   save({ area_id: a.id, project_id: project && project.area_id !== a.id ? null : task.project_id })
                 }}
               >
-                {a.icon} {a.name}
+                <AreaLabel area={a} plain={task.area_id === a.id} />
               </Chip>
             ))}
           </div>
-        </div>
-      )}
-      {panel === 'prio' && (
-        <div className="flex flex-wrap gap-2 rounded-[10px] border border-rule p-3">
-          {PRIORITIES.map((p) => (
-            <Chip key={p.value} selected={task.priority === p.value} onClick={() => save({ priority: p.value })}>
-              {p.label}
-            </Chip>
-          ))}
+          {task.area_id && (
+            <>
+              <div className="label">Project</div>
+              <ProjectChips
+                projects={projects?.filter((p) => !p.archived && p.area_id === task.area_id) ?? []}
+                value={task.project_id}
+                onChange={(id) => save({ project_id: id })}
+              />
+              {!projects?.some((p) => !p.archived && p.area_id === task.area_id) && (
+                <p className="text-sm text-cap">Khu vực này chưa có project · tạo ở trang Dự án</p>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -207,7 +217,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
         className="flex min-h-11 w-full items-center gap-1 border-t border-rule pt-2 text-sm font-medium text-cap"
       >
         <ChevronRight size={14} className={cn('transition-transform', more && 'rotate-90')} /> Thêm chi tiết
-        {!more && <span className="font-normal"> · project, tag, ghi chú</span>}
+        {!more && <span className="font-normal"> · trạng thái, ghi chú</span>}
       </button>
 
       {more && (
@@ -221,41 +231,6 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
               ))}
             </div>
           </Field>
-          {!isSub && (
-            <>
-              <Field label="Project">
-                <select
-                  className="input"
-                  value={task.project_id ?? ''}
-                  onChange={(e) => {
-                    const project = projects?.find((p) => p.id === e.target.value)
-                    save({ project_id: project?.id ?? null, area_id: project ? project.area_id : task.area_id })
-                  }}
-                >
-                  <option value="">— Không —</option>
-                  {projects
-                    ?.filter((p) => !p.archived && (!task.area_id || p.area_id === task.area_id))
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <Chip selected={task.is_urgent} onClick={() => save({ is_urgent: !task.is_urgent })}>
-                  🔥 Khẩn cấp
-                </Chip>
-                <Chip selected={isHeavy(task, subtasks)} onClick={() => save({ is_heavy: !isHeavy(task, subtasks) })}>
-                  🏋️ Tốn công
-                </Chip>
-                <Chip selected={task.is_important} onClick={() => save({ is_important: !task.is_important })}>
-                  ⭐ Quan trọng
-                </Chip>
-              </div>
-              <TagPicker task={task} />
-            </>
-          )}
           <Field label="Ghi chú">
             <textarea
               className="input min-h-24"
@@ -293,49 +268,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <div className="label mb-1.5">{label}</div>
       {children}
     </div>
-  )
-}
-
-function TagPicker({ task }: { task: Task }) {
-  const { data: tags } = useTags()
-  const setTags = useSetTaskTags()
-  const createTag = useCreateTag()
-  const [name, setName] = useState('')
-  const selected = new Set(task.task_tags.map((t) => t.tag_id))
-  const toggle = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    setTags.mutate({ taskId: task.id, tagIds: [...next] })
-  }
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    const n = name.trim().replace(/^#/, '')
-    if (!n) return
-    setName('')
-    const existing = tags?.find((t) => t.name.toLowerCase() === n.toLowerCase())
-    const id = existing ? existing.id : (await createTag.mutateAsync({ name: n })).id
-    if (!selected.has(id)) setTags.mutate({ taskId: task.id, tagIds: [...selected, id] })
-  }
-  return (
-    <Field label="Tag">
-      <div className="flex flex-wrap items-center gap-2">
-        {tags?.map((t) => (
-          <Chip key={t.id} selected={selected.has(t.id)} onClick={() => toggle(t.id)}>
-            #{t.name}
-          </Chip>
-        ))}
-        <form onSubmit={add}>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="+ tag mới"
-            aria-label="Tag mới"
-            className="h-10 w-28 rounded-[10px] border border-dashed border-rule2 bg-transparent px-3 text-sm outline-none placeholder:text-cap focus:border-brand"
-          />
-        </form>
-      </div>
-    </Field>
   )
 }
 
