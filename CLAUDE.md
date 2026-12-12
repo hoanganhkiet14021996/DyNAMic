@@ -24,9 +24,11 @@
 
 ---
 
-## ▶️ Đang ở đâu & bước tiếp theo (cập nhật 2026-11-15)
+## ▶️ Đang ở đâu & bước tiếp theo (cập nhật 2026-12-12)
 
-**Mới nhất (2026-11-15, đã push):** **Tab "Sắp tới" đổi tên thành "Lịch"** (đường dẫn vẫn `/upcoming`): máy tính = lưới tháng to có chữ trong ô + cột phải là ngày đang chọn; thêm **lịch định kì** (theo thứ / hằng tháng, Đã làm · Bỏ qua · đổi giờ 1 buổi, tỷ lệ tháng, màu đất nung `--rt`) và **sự kiện** (sinh nhật / kỉ niệm, dương lịch, tính tuổi, báo trước ở Hôm nay); trang **Lịch cố định** `/schedule`; khối định kì trên lịch giờ Hôm nay (kéo để đổi giờ buổi hôm nay). SQL lịch định kì + `dyn_events` đã chạy (2026-11-15). Trước đó: Hôm nay trên máy tính = Danh sách/Ma trận + lịch giờ 2 cột; bỏ Ưu tiên, "Việc nặng", gắn việc vào project, chia Công việc/Cá nhân, chọn màu project. Việc còn mở: sửa theo audit (Phase 1.5), Phase 2 nhắc việc (có thể nhắc cả định kì + sự kiện qua Telegram). Phần dưới đây là ghi chú cũ (2026-10-17).
+**Mới nhất (2026-12-12):** nút 🎤 nói để thêm việc (đã push, chạy tốt trên iPhone). **Tiêu điểm hôm nay** code xong (xem Phase 2 mới), cần 👤 chạy SQL `focus_on`. Bước tiếp: widget Scriptable (mockup trước).
+
+**Trước đó (2026-11-15, đã push):** **Tab "Sắp tới" đổi tên thành "Lịch"** (đường dẫn vẫn `/upcoming`): máy tính = lưới tháng to có chữ trong ô + cột phải là ngày đang chọn; thêm **lịch định kì** (theo thứ / hằng tháng, Đã làm · Bỏ qua · đổi giờ 1 buổi, tỷ lệ tháng, màu đất nung `--rt`) và **sự kiện** (sinh nhật / kỉ niệm, dương lịch, tính tuổi, báo trước ở Hôm nay); trang **Lịch cố định** `/schedule`; khối định kì trên lịch giờ Hôm nay (kéo để đổi giờ buổi hôm nay). SQL lịch định kì + `dyn_events` đã chạy (2026-11-15). Trước đó: Hôm nay trên máy tính = Danh sách/Ma trận + lịch giờ 2 cột; bỏ Ưu tiên, "Việc nặng", gắn việc vào project, chia Công việc/Cá nhân, chọn màu project. Việc còn mở: sửa theo audit (Phase 1.5), Phase 2 nhắc việc (có thể nhắc cả định kì + sự kiện qua Telegram). Phần dưới đây là ghi chú cũ (2026-10-17).
 
 ### (ghi chú cũ)
 
@@ -117,9 +119,16 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - [x] 👤 Chạy SQL lịch định kì + `dyn_events` (xong 2026-11-15, đã kiểm tra `dyn_events` tồn tại) (cuối phần `dyn_habit_logs` trong `D:\AI Work\supabase_schema.sql`, và `dyn_events` đã thêm vào vòng lặp RLS) — dán cả phần DyNAMic vào SQL Editor rồi Run (idempotent)
 
 - [x] **Nói để thêm việc — mức 1** (2026-12-12): nút 🎤 **riêng cạnh nút Thêm việc** (thanh dưới điện thoại = nút giữa chia đôi [+ | 🎤]; cột trái máy tính = nút Thêm việc ngắn lại + ô 🎤), bấm là bắt đầu nghe ngay trong cú bấm rồi mở bảng (`useVoiceAdd`); trong ô bảng Thêm việc cũng có 🎤. Web Speech API của trình duyệt (`vi-VN`), một bộ nghe dùng chung cả app (`src/lib/useSpeech.ts`, `useSyncExternalStore`), chữ nghe được nối vào ô; không hỗ trợ → focus ô + nhắc bấm 🎤 trên bàn phím iPhone. Không AI, không server. Nói từng việc một (bảng không đóng sau mỗi lần thêm)
-- [ ] 👤 Thử nút 🎤 trên iPhone **mở từ màn hình chính** (chưa chắc iOS cho web app dùng Web Speech). Không được → dùng mic bàn phím; nếu muốn tách nhiều việc trong 1 lần nói → **mức 2**: Edge Function + model nhẹ (Haiku) tách việc + hiểu ngày (👤 cần khóa API dán vào Supabase secrets; Claude API không nhận audio nên vẫn chép chữ ở trình duyệt)
+- [x] 👤 Thử nút 🎤 trên iPhone mở từ màn hình chính (2026-12-12): **chạy tốt**, lưu đúng (iOS 18 cho web app dùng Web Speech). Nếu sau này muốn tách nhiều việc trong 1 lần nói → **mức 2**: Edge Function + model nhẹ (Haiku) tách việc + hiểu ngày (👤 cần khóa API dán vào Supabase secrets; Claude API không nhận audio nên vẫn chép chữ ở trình duyệt)
 
-### Phase 2 — Nhắc việc (trọng tâm) *làm sau Phase 1.5*
+### Phase 2 (mới, 2026-12-12) — Làm xong việc tồn đọng: Tiêu điểm + widget
+Người dùng không làm việc theo giờ → nhắc đúng giờ ít tác dụng. Hướng mới: luôn thấy việc còn nợ + đẩy làm cho xong.
+- [x] **Tiêu điểm hôm nay** (2026-12-12, mockup `design/mockup-focus.html`): dải đầu trang Hôm nay (trên Danh sách / Ma trận), tối đa **3 việc chưa xong** (xong rồi thì chọn thêm được). Cột **`focus_on date`**. Chọn bằng: nút "Chọn việc" (bảng gợi ý quá hạn → Làm luôn → Bắt tay ngay → treo lâu, có tìm không dấu), chip 🎯 trong Chi tiết, kéo việc từ ma trận / dòng việc (máy tính) thả vào dải. Tiêu điểm hôm trước chưa xong **không tự chuyển**: thẻ hỏi Giữ / Bỏ từng việc. Xong hết → dải teal đậm + chuỗi ngày. Nhãn "Bước tiếp: <subtask>" và "Treo N ngày" (≥7 ngày). Việc tiêu điểm tự vào Hôm nay (`todayActive`), có ★ trong ma trận, nhãn 🎯 ở dòng việc. **Bỏ "★ Nên làm trước"** (`pickFocus`). Code: `src/lib/focus.ts`, `src/components/FocusStrip.tsx`
+- [ ] 👤 Chạy SQL thêm cột `focus_on` (`alter table public.dyn_tasks add column if not exists focus_on date;` trong `D:\AI Work\supabase_schema.sql`). Chưa chạy thì chọn tiêu điểm báo lỗi lưu
+- [ ] **Widget Scriptable** (người dùng đã quen Scriptable): 3 việc tiêu điểm to nhất + số việc còn nợ Công việc / Cá nhân, cỡ nhỏ / vừa / lớn / màn hình khóa; đăng nhập tên + PIN 1 lần, lưu phiên trong Keychain, đọc thẳng Supabase (RLS). Mockup trước
+- [ ] Để sau: thông báo / Telegram (nếu cần, chỉ 1 thông báo nhẹ mỗi ngày)
+
+### Phase 2 cũ — Nhắc việc theo giờ *(tạm gác, xem trên)*
 - [ ] Bảng `dyn_reminders`: nhiều lần nhắc / 1 việc; mặc định nhắc trước deadline 15 phút
 - [ ] Web Push: tạo khóa VAPID, nút "Bật thông báo" trong Cài đặt, lưu thiết bị vào `dyn_push_subscriptions`
 - [ ] Telegram bot: 👤 tạo bot qua @BotFather → nút "Kết nối Telegram" trong app
@@ -166,6 +175,8 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 | 2026-10-17 | Màu project: xanh dương đậm `#1e4f8f` (bản tối `#7db4ff` để đủ tương phản), thay xanh dương nhạt `#0ea5e9` |
 | 2026-10-17 | Không dùng Hind (không có gói tiếng Việt); không dùng navy (không hợp nền ngà) |
 | 2026-11-15 | **Bỏ mức Ưu tiên**, chỉ dùng cờ **Gấp**; "Tốn công" đổi thành **"Việc nặng"** (Nặng / Nhẹ) |
+| 2026-12-12 | **Phase 2 đổi hướng**: không nhắc theo giờ (người dùng không làm theo giờ). Thay bằng **Tiêu điểm hôm nay** (≤3 việc chưa xong, không tự chuyển ngày) + **widget Scriptable**. Thông báo nếu có thì là Web Push của chính app, Telegram không bắt buộc |
+| 2026-12-12 | Nói để thêm việc = nhận giọng nói của trình duyệt (không AI); chạy tốt trên iPhone mở từ màn hình chính |
 | 2026-10-24 | **Không cần hashtag (#tag)**: người dùng không dùng → bỏ khỏi giao diện (dòng việc, bảng Thêm việc / Chi tiết, bộ lọc). Bảng `dyn_tags` / `dyn_task_tags` cứ để nguyên trong DB, không cần xóa |
 
 ## 📝 Nhật ký
@@ -192,6 +203,7 @@ Các bản mockup (mở bằng Chrome, giữ lại để so sánh): `design/mock
 - **2026-11-15** — Người dùng muốn tận dụng màn rộng trên máy tính (nội dung đang bị giới hạn `max-w-2xl` = 672px) nhưng iPhone giữ nguyên. Chọn: **chi tiết việc ở cột phải** + **Hôm nay: Danh sách và Ma trận cạnh nhau** (từ 1280px; khi mở chi tiết thì cột chi tiết thay chỗ ma trận). Mockup `design/mockup-desktop.html` (5 tab: 1440, mở chi tiết, 1280, Sắp tới + chi tiết, iPhone). Người dùng đổi ý: **Hôm nay = trái Danh sách | Ma trận, phải lịch giờ hôm nay (ô 1 tiếng), kéo việc sang để xếp giờ**. Chốt: giờ trên lịch = **giờ dự định làm** (dùng cột có sẵn `start_at`, thêm cột `plan_minutes`, null = 60), deadline giữ nguyên; khối mặc định 1 tiếng, kéo mép đổi (bước 30'); trái có mục gập "Kéo thêm việc khác" (Inbox + 14 ngày); chi tiết việc trượt ra đè lên lịch giờ; iPhone thêm lựa chọn "Theo giờ" + chip "🕑 Làm lúc". **Sắp tới → lịch thói quen + sự kiện quan trọng: bàn sau.** Mockup `design/mockup-desktop-2.html` được duyệt (màu khối lịch chỉ theo 2 gam Công việc / Cá nhân) → **đã code**. Lint sạch, build qua, thử bằng demo + Playwright (kéo từ danh sách → 14:00, kéo mép → 15:30, dời khối, mở/đóng chi tiết bằng Esc, kéo từ ma trận → 11:00, Inbox có cột chi tiết, 1024px giữ bố cục cũ, iPhone có tab Theo giờ), audit không lỗi mới. Đã commit + push. Plan: `C:\Users\PC\.claude\plans\t-i-d-ng-app-n-y-mellow-possum.md`.
 - **2026-11-15** — Hỏi kỹ về trang Sắp tới mới (lịch định kì GYM/chạy bộ + sinh nhật/kỉ niệm), làm mockup `design/mockup-upcoming-routines.html`. Người dùng duyệt, chọn màu **đất nung**, đổi tên tab thành **Lịch** → đã code (xem checklist Phase 1.5). Lint sạch, build qua, thử bằng demo + Playwright (sáng/tối, 1440/1024/390; Đã làm bằng vòng tròn trên khối, kéo khối định kì 20:00 → 19:00, bỏ qua buổi, mở/đóng cột chi tiết bằng Esc, thêm định kì + sự kiện). Script audit đổi tab "Sắp tới" → "Lịch"; audit không lỗi console, còn 3 thao tác ngẫu nhiên trên dòng việc hết giờ chờ (phần code đó không đổi). Đã commit + push. 👤 Cần chạy SQL mới.
 - **2026-12-12** — Người dùng muốn nói để ghi nhanh việc (chủ yếu trên iPhone, tự phân loại sau). Làm mức 1: nút 🎤 dùng nhận giọng nói của trình duyệt. Lint sạch, build qua; thử ở demo bằng giọng nói giả lập (chữ vào ô đúng, báo lỗi khi chặn micro, báo dùng mic bàn phím khi không hỗ trợ). Chưa thử iPhone thật, chưa commit/push. Thêm cấu hình `dynamic-demo` vào `.claude/launch.json`. Theo góp ý: thêm nút 🎤 riêng cạnh nút Thêm việc (bấm 1 lần là nghe), thử ở demo máy tính + 375px đạt.
+- **2026-12-12** — Nút 🎤 thử trên iPhone: chạy tốt. Bàn lại Phase 2: người dùng không làm theo giờ → bỏ nhắc giờ, làm **Tiêu điểm hôm nay** + widget. Mockup `design/mockup-focus.html` (ảnh ở `design/shots/`) được duyệt → đã code. Lint sạch, build qua, thử ở demo (375px + 1440px): Giữ việc hôm qua, bỏ/chọn từ bảng gợi ý, chặn việc thứ 4, xong cả 3 → chúc mừng rồi chọn thêm được, chip trong Chi tiết, kéo từ ma trận thả vào dải. Chưa commit/push. 👤 Cần chạy SQL `focus_on`.
 - *(Ghi chú sự cố nhỏ: mockup đầu từng bị ghi đè nhầm; đã khôi phục thành `mockup-v1-nomnam.html`. Từ nay mỗi phiên bản mockup là một file riêng, không ghi đè.)*
 
 ---

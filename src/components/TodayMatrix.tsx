@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useRef, type CSSProperties } from 'react'
 import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
+import { isFocusToday, useFocusActions } from '../lib/focus'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
 import { groupByArea } from '../lib/groups'
 import { planMinutes, setPlanHover, timelineMinuteAt } from '../lib/plan'
@@ -41,12 +42,10 @@ type DropAt = { quad: string; group: string; index: number }
 export function TodayMatrix({
   tasks,
   childrenOf,
-  focusId,
   plannable = false,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
-  focusId?: string
   /** máy tính: kéo việc ra khỏi ma trận sang lịch giờ bên phải */
   plannable?: boolean
 }) {
@@ -93,7 +92,6 @@ export function TodayMatrix({
           quad={q}
           label={i === 0 ? 'Nặng' : i === 2 ? 'Nhẹ' : undefined}
           tasks={inQuad(q)}
-          focusId={focusId}
           onDrop={drop}
           plannable={plannable}
         />
@@ -106,14 +104,12 @@ function QuadBox({
   quad,
   label,
   tasks,
-  focusId,
   onDrop,
   plannable,
 }: {
   quad: Quad
   label?: string
   tasks: Task[]
-  focusId?: string
   onDrop: (t: Task, at: DropAt) => void
   plannable: boolean
 }) {
@@ -132,7 +128,7 @@ function QuadBox({
           <div key={g.key} data-group={g.key}>
             <AreaHeading group={g} className="pt-2.5 pb-1.5" />
             {g.tasks.map((t) => (
-              <MatrixItem key={t.id} task={t} group={g.key} focus={t.id === focusId} onDrop={onDrop} plannable={plannable} />
+              <MatrixItem key={t.id} task={t} group={g.key} focus={isFocusToday(t)} onDrop={onDrop} plannable={plannable} />
             ))}
           </div>
         ))}
@@ -157,6 +153,7 @@ function MatrixItem({
 }) {
   const open = useOpenTask()
   const actions = useTaskActions()
+  const focusActions = useFocusActions()
   const { data: projects } = useProjects()
   const project = projects?.find((p) => p.id === task.project_id)
   const node = useRef<HTMLDivElement>(null)
@@ -198,10 +195,16 @@ function MatrixItem({
           }, 0)
           return
         }
-        const quad = document
-          .elementsFromPoint(pt.clientX, pt.clientY)
-          .find((el) => !node.current?.contains(el))
-          ?.closest<HTMLElement>('[data-quad]')
+        const under = document.elementsFromPoint(pt.clientX, pt.clientY).find((el) => !node.current?.contains(el))
+        // thả lên dải "Tiêu điểm hôm nay" = chọn làm tiêu điểm
+        if (under?.closest('[data-focus-drop]')) {
+          focusActions.add(task)
+          setTimeout(() => {
+            dragged.current = false
+          }, 0)
+          return
+        }
+        const quad = under?.closest<HTMLElement>('[data-quad]')
         if (quad?.dataset.quad) {
           // vị trí chèn: trước việc đầu tiên (cùng khu vực, trong ô đó) có tâm nằm dưới điểm thả
           const rows = [...quad.querySelectorAll<HTMLElement>(`[data-group="${group}"] [data-task-id]`)].filter(
@@ -223,12 +226,16 @@ function MatrixItem({
       }}
       className={cn(
         'relative flex cursor-grab items-start gap-2 rounded-md border-t border-rule2/70 bg-transparent py-1.5 select-none active:cursor-grabbing',
-        focus && 'font-semibold',
+        focus && '-mx-1.5 rounded-md bg-hl-row px-1.5 font-semibold',
       )}
     >
       <PenCheck task={task} size={16} onToggle={() => actions.complete(task)} />
       <div className="min-w-0 flex-1 text-sm leading-snug font-medium break-words">
-        {focus && <span className="text-teal">★ </span>}
+        {focus && (
+          <span className="text-teal" title="Tiêu điểm hôm nay">
+            ★{' '}
+          </span>
+        )}
         {task.title}
         {(when || project) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-cap">

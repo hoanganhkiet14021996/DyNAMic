@@ -1,6 +1,7 @@
 // Logic "thông minh" của màn Hôm nay: toàn bộ là hàm thuần (không gọi API, không phụ thuộc React).
 import { differenceInMinutes, format, isSameDay, startOfDay, subDays } from 'date-fns'
 import { isDueToday, isOverdue } from './dates'
+import { isFocusToday } from './focus'
 import { isPlannedToday } from './plan'
 import type { Task } from './types'
 
@@ -15,33 +16,12 @@ export function greetingPhrase(now: Date): GreetingPhrase {
   return 'buổi tối'
 }
 
-const byUrgentThenDue = (a: Task, b: Task) =>
-  Number(b.is_urgent) - Number(a.is_urgent) || (a.due_at ?? '').localeCompare(b.due_at ?? '') || a.sort_order - b.sort_order
-
-/** Các việc đang mở cần xử lý hôm nay: quá hạn + đến hạn hôm nay + đã xếp giờ làm hôm nay (dù hạn ngày khác). */
-export function todayActive(roots: Task[]): Task[] {
-  return roots.filter((t) => t.status !== 'done' && (isOverdue(t) || isDueToday(t) || isPlannedToday(t)))
-}
-
 /**
- * Chọn "Nên làm trước":
- * 1) việc quá hạn (việc gấp trước, rồi hạn cũ nhất)
- * 2) việc có giờ hôm nay chưa tới (gần nhất)
- * 3) việc gấp
- * 4) việc còn lại
+ * Các việc đang mở cần xử lý hôm nay: quá hạn + đến hạn hôm nay + đã xếp giờ làm hôm nay (dù hạn ngày khác)
+ * + tiêu điểm hôm nay.
  */
-export function pickFocus(active: Task[], now: Date): Task | null {
-  const pool = todayActive(active)
-  if (!pool.length) return null
-  const overdue = pool.filter(isOverdue).sort(byUrgentThenDue)
-  if (overdue.length) return overdue[0]
-  const timed = pool
-    .filter((t) => !t.all_day && t.due_at && new Date(t.due_at) >= now)
-    .sort((a, b) => a.due_at!.localeCompare(b.due_at!))
-  if (timed.length) return timed[0]
-  const urgent = pool.filter((t) => t.is_urgent).sort(byUrgentThenDue)
-  if (urgent.length) return urgent[0]
-  return [...pool].sort((a, b) => a.sort_order - b.sort_order)[0]
+export function todayActive(roots: Task[]): Task[] {
+  return roots.filter((t) => t.status !== 'done' && (isOverdue(t) || isDueToday(t) || isPlannedToday(t) || isFocusToday(t)))
 }
 
 export interface Nudge {
@@ -53,12 +33,12 @@ export interface Nudge {
 }
 
 /** Tối đa 2 nhắc phụ. */
-export function pickNudges(roots: Task[], focus: Task | null, now: Date): Nudge[] {
+export function pickNudges(roots: Task[], now: Date): Nudge[] {
   const open = roots.filter((t) => t.status !== 'done')
   const out: Nudge[] = []
 
   const soon = open
-    .filter((t) => !t.all_day && t.due_at && t.id !== focus?.id)
+    .filter((t) => !t.all_day && t.due_at)
     .map((t) => ({ t, mins: differenceInMinutes(new Date(t.due_at!), now) }))
     .filter((x) => x.mins > 0 && x.mins <= 120)
     .sort((a, b) => a.mins - b.mins)[0]

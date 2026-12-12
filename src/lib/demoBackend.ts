@@ -66,20 +66,22 @@ function addTask(o: Row) {
   n++
   db.tasks.push({
     id: `t${n}`, area_id: null, project_id: null, parent_id: null, notes: null, status: 'todo', priority: 0,
-    is_urgent: false, is_important: false, is_heavy: null, due_at: null, start_at: null, plan_minutes: null, all_day: false, rrule: null,
+    is_urgent: false, is_important: false, is_heavy: null, due_at: null, start_at: null, plan_minutes: null, focus_on: null, all_day: false, rrule: null,
     progress: 0, sort_order: n, kanban_order: n, completed_at: null, created_at: iso(now), updated_at: iso(now), ...o,
   })
 }
-addTask({ id: 'r1', title: 'Gửi báo cáo doanh thu tháng 9', area_id: 'a1', project_id: 'p1', due_at: at(-1, 17), is_urgent: true, is_important: true, notes: 'Gửi cho anh Minh' })
+addTask({ id: 'r1', title: 'Gửi báo cáo doanh thu tháng 9', area_id: 'a1', project_id: 'p1', due_at: at(-1, 17), is_urgent: true, is_important: true, notes: 'Gửi cho anh Minh', focus_on: dk(0), created_at: at(-9) })
 addTask({ title: 'Họp team sprint planning', area_id: 'a1', is_urgent: true, due_at: at(0, 9, 30), status: 'doing', start_at: at(0, 9, 30) })
-addTask({ id: 'r3', title: 'Hoàn thiện slide trình bày', area_id: 'a1', project_id: 'p1', due_at: at(0, 15) })
+addTask({ id: 'r3', title: 'Hoàn thiện slide trình bày', area_id: 'a1', project_id: 'p1', due_at: at(0, 15), focus_on: dk(0) })
 addTask({ title: 'Thu thập số liệu', parent_id: 'r3', area_id: 'a1', status: 'done' })
 addTask({ title: 'Vẽ biểu đồ', parent_id: 'r3', area_id: 'a1' })
 addTask({ title: 'Viết kết luận', parent_id: 'r3', area_id: 'a1' })
 addTask({ title: 'Mua quà sinh nhật mẹ', area_id: 'a2', due_at: at(0), all_day: true, start_at: at(0, 18), plan_minutes: 30 })
 addTask({ title: 'Đặt vé máy bay', area_id: 'a2', project_id: 'p2', due_at: at(2, 20) })
-addTask({ title: 'Đặt phòng khách sạn', area_id: 'a2', project_id: 'p2', due_at: at(3), all_day: true, progress: 40 })
-addTask({ title: 'Ý tưởng: học tiếng Nhật' })
+addTask({ title: 'Đặt phòng khách sạn', area_id: 'a2', project_id: 'p2', due_at: at(3), all_day: true, progress: 40, focus_on: dk(-1) })
+addTask({ title: 'Ý tưởng: học tiếng Nhật', created_at: at(-21) })
+addTask({ title: 'Gọi anh Tuấn về hợp đồng', area_id: 'a1', is_urgent: true, due_at: at(0), all_day: true })
+addTask({ title: 'Đóng tiền điện', area_id: 'a2', is_urgent: true, created_at: at(-12) })
 addTask({ title: 'Review code PR #42', area_id: 'a1', status: 'done', completed_at: at(0, 8) })
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

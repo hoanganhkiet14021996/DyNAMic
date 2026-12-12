@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DyNAMic · Tiêu điểm hôm nay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet" />
+<style>
+  :root {
+    --canvas: #fbf6e9; --alt: #f4eedd; --ink: #26251e; --body: #4a483f; --cap: #6b685e;
+    --rule: #e7dfcb; --rule2: #d6cbb2;
+    --btn: #4a2c0a; --on-btn: #fffdf8;
+    --teal: #0c4243; --on-teal: #fffdf8;
+    --oxblood: #5e0831; --amber: #b45309; --hl: #e8bd3a;
+    --area-work: #24508f; --area-life: #2f7a4b;
+    --stage: #e6dfcd; --frame: #17161a; --overlay: rgba(0,0,0,.42);
+  }
+  :root.dark {
+    --canvas: #0f4a4d; --alt: #135356; --ink: #ffffff; --body: #ffffff; --cap: #a8d9d3;
+    --rule: #1f6165; --rule2: #2f787c;
+    --btn: #a8f0e6; --on-btn: #0f4a4d;
+    --teal: #a8f0e6; --on-teal: #0f4a4d;
+    --oxblood: #ff9bb7; --amber: #fbbf6a; --hl: #ffc934;
+    --area-work: #a9c8ff; --area-life: #9be8b4;
+    --stage: #083336; --frame: #062a2c; --overlay: rgba(0,0,0,.55);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--stage); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; }
+  .serif { font-family: Fraunces, Georgia, serif; font-optical-sizing: auto; }
+
+  /* ---------- Trang trình bày ---------- */
+  .top { position: sticky; top: 0; z-index: 30; background: var(--stage); padding: 16px 16px 10px; border-bottom: 1px solid var(--rule2); }
+  .top h1 { font: 500 22px Fraunces, serif; }
+  .top p { color: var(--cap); font-size: 14px; margin-top: 2px; max-width: 980px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tabs button { font: inherit; font-size: 14px; border: 1px solid var(--rule2); background: transparent; color: var(--body); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .tabs button.on { background: var(--teal); color: var(--on-teal); border-color: var(--teal); font-weight: 600; }
+  .tabs .theme { margin-left: auto; }
+  .note { max-width: 1100px; margin: 14px 16px 0; padding: 12px 14px; border-radius: 12px; background: var(--canvas); border: 1px solid var(--rule2); color: var(--body); font-size: 14px; }
+  .note b { color: var(--ink); }
+  .note ul { margin: 6px 0 0 18px; }
+  .stagebox { padding: 16px; }
+  .phones { display: flex; flex-wrap: wrap; gap: 22px; }
+  .pcap { color: var(--body); font-size: 14px; font-weight: 600; margin-bottom: 6px; max-width: 406px; }
+  .pcap small { display: block; color: var(--cap); font-weight: 400; font-size: 12px; }
+  .frame { background: var(--canvas); border: 8px solid var(--frame); border-radius: 14px; overflow: hidden; position: relative; }
+  .phone { width: 406px; height: 860px; border-radius: 40px; }
+  .scaler { transform-origin: top left; }
+
+  svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  svg.i.fill { fill: currentColor; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--c); flex-shrink: 0; display: inline-block; }
+
+  /* ---------- App chung ---------- */
+  .status { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-weight: 600; font-size: 14px; }
+  .head { padding: 6px 20px 0; }
+  .head .lbl { color: var(--cap); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .head h2 { font: 400 16px Fraunces, serif; margin-top: 1px; }
+  .hl { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 55%, transparent) 55%); padding: 0 2px; }
+  .sumline { color: var(--cap); font-size: 14px; padding: 4px 20px 0; }
+  .sumline b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Dải Tiêu điểm ---------- */
+  .focus { margin: 12px 16px 0; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--teal) 55%, var(--rule)); background: color-mix(in srgb, var(--teal) 6%, var(--canvas)); overflow: hidden; }
+  .focus .fh { display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
+  .focus .fh .t { font: 500 18px Fraunces, serif; color: var(--teal); }
+  .focus .fh .ct { margin-left: auto; color: var(--cap); font-size: 12px; font-weight: 600; }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 18px; height: 5px; border-radius: 9px; background: var(--rule2); }
+  .pips i.on { background: var(--teal); }
+  .frow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 14px; border-top: 1px solid color-mix(in srgb, var(--teal) 14%, var(--rule)); }
+  .frow .num { font: 500 14px Fraunces, serif; color: var(--cap); width: 12px; text-align: center; }
+  .chk { width: 22px; height: 22px; border-radius: 999px; border: 1.8px solid var(--rule2); flex-shrink: 0; display: grid; place-items: center; }
+  .chk.u { border-color: var(--amber); }
+  .chk.done { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
+  .frow .m, .row .m { min-width: 0; flex: 1; }
+  .frow .n { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frow.done .n { color: var(--cap); text-decoration: line-through; font-weight: 400; }
+  .s { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--cap); font-size: 12px; margin-top: 1px; }
+  .s .late { color: var(--oxblood); font-weight: 600; }
+  .s .age { color: var(--amber); font-weight: 600; }
+  .s .next { color: var(--teal); font-weight: 600; }
+  .s .ar { display: inline-flex; align-items: center; gap: 4px; color: var(--c); font-weight: 600; }
+  .s .pj { display: inline-flex; align-items: center; gap: 5px; }
+  .fadd { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-top: 1px dashed color-mix(in srgb, var(--teal) 35%, var(--rule)); color: var(--teal); font-weight: 600; font-size: 14px; }
+  .fadd .slot { width: 22px; height: 22px; border-radius: 999px; border: 1.8px dashed color-mix(in srgb, var(--teal) 60%, transparent); display: grid; place-items: center; }
+  .fadd small { color: var(--cap); font-weight: 400; margin-left: auto; font-size: 12px; }
+  .focus.win { background: var(--teal); border-color: var(--teal); color: var(--on-teal); }
+  .focus.win .fh .t, .focus.win .fh .ct { color: var(--on-teal); }
+  .focus.win .frow { border-top-color: color-mix(in srgb, var(--on-teal) 20%, transparent); }
+  .focus.win .frow .n { color: color-mix(in srgb, var(--on-teal) 75%, transparent); }
+  .focus.win .chk.done { background: var(--on-teal); color: var(--teal); border-color: var(--on-teal); }
+  .focus.win .s, .focus.win .s .late, .focus.win .s .ar, .focus.win .s .next { color: color-mix(in srgb, var(--on-teal) 70%, transparent); }
+  .cheer { padding: 4px 14px 12px; font-size: 14px; }
+  .cheer b { font: 500 20px Fraunces, serif; display: block; }
+
+  /* Hỏi lại sáng hôm sau */
+  .carry { margin: 12px 16px 0; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--amber) 55%, var(--rule)); background: color-mix(in srgb, var(--amber) 8%, var(--canvas)); padding: 12px 14px; }
+  .carry .ttl { font: 500 16px Fraunces, serif; }
+  .carry .sub2 { color: var(--cap); font-size: 12px; margin-top: 1px; }
+  .crow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--amber) 20%, var(--rule)); margin-top: 8px; }
+  .crow + .crow { margin-top: 0; }
+  .crow .n { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule2); display: inline-flex; align-items: center; font-size: 14px; color: var(--body); white-space: nowrap; }
+  .pill.pri { background: var(--btn); color: var(--on-btn); border-color: var(--btn); font-weight: 600; }
+  .carry .acts { display: flex; gap: 8px; margin-top: 6px; }
+
+  /* Nút chuyển + ma trận điện thoại */
+  .seg { display: flex; gap: 6px; padding: 14px 16px 0; }
+  .seg span { min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule2); color: var(--body); font-size: 14px; }
+  .seg span.on { background: var(--teal); color: var(--on-teal); border-color: var(--teal); font-weight: 600; }
+  .pmx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 0; }
+  .pmx .axes { grid-column: 1 / -1; display: flex; justify-content: space-around; color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .q { border-radius: 14px; padding: 9px 0 6px; overflow: hidden; }
+  .q h3 { font: 400 15px Fraunces, serif; padding: 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .q h3 small { font: 400 12px Inter; color: var(--cap); }
+  .q.plan { background: color-mix(in srgb, var(--teal) 11%, var(--canvas)); }
+  .q.now { background: color-mix(in srgb, var(--oxblood) 11%, var(--canvas)); }
+  .q.free { background: var(--alt); }
+  .q.quick { background: color-mix(in srgb, var(--amber) 13%, var(--canvas)); }
+  .qr { display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.3; }
+  .qr .chk { width: 17px; height: 17px; margin-top: 1px; }
+  .qr .m { min-width: 0; flex: 1; }
+  .qr .n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .qr .ar { width: 6px; height: 6px; border-radius: 9px; background: var(--c); margin-top: 6px; flex-shrink: 0; }
+  .qr.f { background: color-mix(in srgb, var(--teal) 12%, transparent); }
+  .qr.f .n { font-weight: 600; }
+  .star { color: var(--teal); }
+  .qr .star { font-size: 12px; margin-top: 1px; }
+  .qr.done .n { text-decoration: line-through; color: var(--cap); }
+
+  .bnav { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; border-top: 1px solid var(--rule); background: var(--canvas); display: flex; justify-content: space-around; align-items: flex-start; padding-top: 10px; font-size: 12px; color: var(--cap); }
+  .bnav > div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
+  .bnav .on { color: var(--teal); font-weight: 600; }
+  .bnav .mid { flex-direction: row; gap: 0; margin-top: -26px; height: 54px; border-radius: 14px; border: 4px solid var(--canvas); box-sizing: content-box; background: var(--btn); color: var(--on-btn); overflow: hidden; align-items: center; }
+  .bnav .mid span { width: 50px; display: grid; place-items: center; }
+  .bnav .mid hr { width: 1px; height: 26px; border: 0; background: color-mix(in srgb, var(--on-btn) 30%, transparent); }
+
+  /* Bảng trượt */
+  .dim { position: absolute; inset: 0; background: var(--overlay); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--canvas); border-radius: 22px 22px 0 0; padding: 8px 0 24px; box-shadow: 0 -10px 30px rgba(0,0,0,.2); }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--rule2); margin: 0 auto 10px; }
+  .sh { display: flex; align-items: baseline; justify-content: space-between; padding: 0 20px 8px; }
+  .sh .serif { font-size: 20px; }
+  .sh small { color: var(--cap); font-size: 12px; }
+  .search { margin: 0 16px 6px; min-height: 44px; border-radius: 10px; border: 1px solid var(--rule2); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--cap); font-size: 16px; }
+  .gl { color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 12px 20px 4px; display: flex; gap: 6px; align-items: center; }
+  .gl i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 20px; }
+  .row .n { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .tog { width: 44px; height: 44px; display: grid; place-items: center; color: var(--rule2); margin-right: -10px; }
+  .row .tog.on { color: var(--teal); }
+  .row.on { background: color-mix(in srgb, var(--teal) 9%, var(--canvas)); }
+  .sheet .done-btn { margin: 12px 16px 0; min-height: 48px; border-radius: 12px; background: var(--btn); color: var(--on-btn); display: grid; place-items: center; font-weight: 600; font-size: 16px; }
+
+  /* Chi tiết việc */
+  .ttl2 { display: flex; gap: 12px; align-items: flex-start; padding: 4px 20px 12px; }
+  .ttl2 .serif { font-size: 20px; line-height: 1.3; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule2); color: var(--body); font-size: 14px; }
+  .chip.on { border-color: var(--teal); background: var(--teal); color: var(--on-teal); font-weight: 600; }
+  .chip.urg { border-color: var(--amber); color: var(--amber); font-weight: 600; background: color-mix(in srgb, var(--amber) 9%, var(--canvas)); }
+  .hint2 { color: var(--cap); font-size: 12px; padding: 8px 20px 0; }
+  .subs { padding: 14px 20px 0; }
+  .lbl2 { color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+  .sub { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .sub .chk { width: 18px; height: 18px; }
+  .sub.done { color: var(--cap); text-decoration: line-through; }
+  .sub.nx { font-weight: 600; }
+  .sub.nx em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--teal); font-weight: 600; }
+
+  /* ---------- Máy tính ---------- */
+  .desk { width: 1440px; height: 880px; }
+  .app { display: flex; height: 100%; }
+  .rail { width: 256px; flex-shrink: 0; border-right: 1px solid var(--rule); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 12px; font: 500 20px Fraunces, serif; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--teal); color: var(--on-teal); display: grid; place-items: center; font: 600 16px Fraunces, serif; }
+  .addrow { display: flex; gap: 8px; margin-bottom: 8px; }
+  .btnp { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 10px; background: var(--btn); color: var(--on-btn); font-weight: 600; }
+  .nav { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--body); font-weight: 500; }
+  .nav.on { background: var(--alt); color: var(--teal); font-weight: 600; }
+  .rail .area { margin-top: 16px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-weight: 600; }
+  .rail .pj { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; color: var(--body); }
+  .dmain { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .dleft { border-right: 1px solid var(--rule); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .dleft .head { padding: 20px 24px 0; }
+  .dleft .head h2 { font-size: 22px; }
+  .dleft .sumline { padding: 4px 24px 0; }
+  .dleft .focus { margin: 14px 24px 0; }
+  .dleft .seg { padding: 14px 24px 0; }
+  .dmx { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr 1fr; gap: 8px; padding: 10px 24px 20px; }
+  .dmx .axes { grid-column: 1 / -1; display: flex; justify-content: space-around; color: var(--cap); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .dmx .qr { font-size: 14px; padding: 7px 12px; }
+  .dmx .q h3 { padding: 0 12px; }
+  .drop { border-top: 2px dashed var(--teal) !important; background: color-mix(in srgb, var(--teal) 12%, transparent); color: var(--teal); }
+  .fly { position: absolute; z-index: 20; width: 300px; padding: 10px 14px; border-radius: 12px; background: var(--canvas); border: 1px solid var(--rule2); box-shadow: 0 14px 30px -10px rgba(0,0,0,.35); display: flex; gap: 10px; align-items: center; transform: rotate(-2deg); font-size: 15px; }
+  .tl { display: flex; flex-direction: column; min-height: 0; }
+  .tlh { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 20px 10px; border-bottom: 1px solid var(--rule); }
+  .tlh .serif { font-size: 18px; }
+  .tlh small { color: var(--cap); font-size: 12px; }
+  .tlb { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+  .tlc { position: relative; }
+  .tlc + .tlc { border-left: 1px solid var(--rule); }
+  .hr { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); }
+  .hr span { position: absolute; left: 8px; top: -9px; background: var(--canvas); padding: 0 4px; color: var(--cap); font-size: 12px; }
+  .blk { position: absolute; left: 52px; right: 10px; border-radius: 10px; padding: 5px 10px; background: color-mix(in srgb, var(--c) 14%, var(--canvas)); border-left: 3px solid var(--c); font-size: 13px; overflow: hidden; }
+  .blk b { font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .blk small { color: var(--cap); font-size: 12px; }
+  .blk .st { color: var(--teal); }
+  .nowline { position: absolute; left: 48px; right: 0; border-top: 2px solid var(--oxblood); }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>DyNAMic · Tiêu điểm hôm nay</h1>
+  <p>Mockup: dải "Tiêu điểm hôm nay" (tối đa 3 việc phải xong trong ngày) nằm trên cùng tab Hôm nay, trên nút Danh sách / Ma trận. Màu, font, ma trận giữ như app hiện tại. Bấm tab để xem; nút bên phải đổi sáng / tối.</p>
+  <div class="tabs" id="tabs"></div>
+</div>
+<div class="note" id="note"></div>
+<div class="stagebox" id="stage"></div>
+
+<script>
+const I = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  brief: '<path d="M12 12h.01M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18 18 0 0 1-20 0"/><rect x="2" y="6" width="20" height="14" rx="2"/>',
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  star: '<path d="M11.5 2.3a.5.5 0 0 1 1 0l2.3 4.7a2 2 0 0 0 1.6 1.2l5.2.7a.5.5 0 0 1 .3.9l-3.8 3.7a2 2 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2 2 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2 2 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.1-.7a2 2 0 0 0 1.6-1.2z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+};
+const ic = (k, s = 18, fill) => `<svg class="i ${fill ? 'fill' : ''}" viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${I[k]}</svg>`;
+const AREA = { w: ['Công việc', 'brief', 'var(--area-work)'], l: ['Cá nhân', 'house', 'var(--area-life)'] };
+const ar = (a) => `<span class="ar" style="--c:${AREA[a][2]}">${ic(AREA[a][1], 12)}${AREA[a][0]}</span>`;
+const PJ = { q4: ['Báo cáo Q4', '#2f6fb3'], dl: ['Du lịch Đà Lạt', '#3d9a5f'], hd: ['Hợp đồng NCC', '#b0603a'] };
+const pj = (k) => `<span class="pj"><i class="dot" style="--c:${PJ[k][1]}"></i>${PJ[k][0]}</span>`;
+
+// ---- Dữ liệu mẫu ----
+const F1 = { n: 'Gửi báo cáo doanh thu tháng 9', a: 'w', u: 1, s: ['<span class="late">Quá hạn 2 ngày</span>', pj('q4')] };
+const F2 = { n: 'Mua quà sinh nhật mẹ', a: 'l', s: ['Thứ ba là sinh nhật'] };
+const F3 = { n: 'Hoàn thiện slide trình bày', a: 'w', u: 1, s: ['<span class="next">Bước tiếp: phần số liệu</span>', '1/3'] };
+
+function frow(t, i, o = {}) {
+  const done = o.done;
+  return `<div class="frow ${done ? 'done' : ''}"><span class="num">${i}</span><div class="chk ${t.u && !done ? 'u' : ''} ${done ? 'done' : ''}">${done ? ic('check', 13) : ''}</div><div class="m"><div class="n">${t.n}</div><div class="s">${ar(t.a)}${t.s.map((x) => `<span>${x}</span>`).join('')}</div></div></div>`;
+}
+function focusStrip({ items, doneIdx = [], empty = 0, win = false } = {}) {
+  const total = items.length;
+  const doneN = doneIdx.length;
+  const pips = [0, 1, 2].map((i) => `<i class="${i < doneN ? 'on' : ''}"></i>`).join('');
+  return `<div class="focus ${win ? 'win' : ''}">
+    <div class="fh">${ic('target', 18)}<span class="t">Tiêu điểm hôm nay</span><span class="ct">${doneN}/${total + empty} xong</span><span class="pips">${pips}</span></div>
+    ${win ? `<div class="cheer"><b>Xong cả 3 rồi 🎉</b>Chuỗi 4 ngày xong tiêu điểm. Còn sức thì chọn thêm 1 việc nhé.</div>` : ''}
+    ${items.map((t, i) => frow(t, i + 1, { done: doneIdx.includes(i) })).join('')}
+    ${Array.from({ length: empty }, () => `<div class="fadd"><span class="slot">${ic('plus', 13)}</span>Chọn việc<small>gợi ý: quá hạn, Làm luôn, treo lâu</small></div>`).join('')}
+  </div>`;
+}
+
+// Ma trận điện thoại
+const Q = {
+  plan: [{ n: 'Lên lịch trình Đà Lạt 3 ngày', a: 'l' }, { n: 'Đọc tài liệu onboarding', a: 'w' }],
+  now: [{ n: 'Hoàn thiện slide trình bày', a: 'w', f: 1, u: 1 }, { n: 'Sửa hợp đồng NCC', a: 'w', u: 1 }],
+  free: [{ n: 'Dọn hộp thư email', a: 'w' }, { n: 'Đặt lịch cắt tóc', a: 'l' }],
+  quick: [{ n: 'Gửi báo cáo doanh thu tháng 9', a: 'w', f: 1, u: 1 }, { n: 'Gọi anh Tuấn về hợp đồng', a: 'w', u: 1 }, { n: 'Đóng tiền điện', a: 'l', u: 1 }],
+};
+const qr = (t) => `<div class="qr ${t.f ? 'f' : ''} ${t.done ? 'done' : ''}"><div class="chk ${t.u ? 'u' : ''}"></div><div class="m"><div class="n">${t.n}</div></div>${t.f ? `<span class="star">${ic('star', 13, 1)}</span>` : `<i class="ar" style="--c:${AREA[t.a][2]}"></i>`}</div>`;
+const quad = (k, title, cnt) => `<div class="q ${k}"><h3>${title}<small>${cnt}</small></h3>${Q[k].map(qr).join('')}</div>`;
+const matrixPhone = () => `<div class="pmx"><div class="axes"><span>Chưa gấp</span><span>Gấp</span></div>
+  ${quad('plan', 'Lên kế hoạch', 'nặng')}${quad('now', 'Bắt tay ngay', 'nặng')}${quad('free', 'Lúc rảnh', 'nhẹ')}${quad('quick', 'Làm luôn', 'nhẹ')}</div>`;
+
+const bnav = () => `<div class="bnav"><div class="on">${ic('sun', 22)}Hôm nay</div><div>${ic('cal', 22)}Lịch</div>
+  <div class="mid"><span>${ic('plus', 24)}</span><hr/><span>${ic('mic', 20)}</span></div>
+  <div>${ic('folder', 22)}Dự án</div><div>${ic('gear', 22)}Cài đặt</div></div>`;
+const header = (greet = 'buổi sáng', sum = 'Còn <b>14 việc</b> chưa xong · 3 quá hạn') => `<div class="status"><span>8:12</span><span>●●● ▮</span></div>
+  <div class="head"><div class="lbl">Thứ Hai, 14/12</div><h2 class="serif">Chào <span class="hl">${greet}</span></h2></div>
+  <div class="sumline">${sum}</div>`;
+const seg = () => `<div class="seg"><span>☰ Danh sách</span><span class="on">▦ Ma trận</span><span>🕑 Theo giờ</span></div>`;
+const phone = (cap, sub, body) => `<div><div class="pcap">${cap}<small>${sub}</small></div><div class="frame phone">${body}</div></div>`;
+
+// ---- Các màn điện thoại ----
+const P1 = phone('① Hôm nay · Ma trận', 'Dải tiêu điểm luôn ở trên cùng. Việc đã chọn có ★ và nền teal nhạt trong ô ma trận.',
+  header() + focusStrip({ items: [F1, F2, F3], doneIdx: [1] }) + seg() + matrixPhone() + bnav());
+
+const sugg = [
+  ['Quá hạn', '', [{ n: 'Gửi báo cáo doanh thu tháng 9', a: 'w', u: 1, s: '<span class="late">Quá hạn 2 ngày</span>', on: 1 }]],
+  ['Làm luôn', 'gấp + nhẹ', [{ n: 'Gọi anh Tuấn về hợp đồng', a: 'w', u: 1, s: '' }, { n: 'Đóng tiền điện', a: 'l', u: 1, s: '' }]],
+  ['Bắt tay ngay', 'gấp + nặng', [{ n: 'Hoàn thiện slide trình bày', a: 'w', u: 1, s: '<span class="next">Bước tiếp: phần số liệu</span>', on: 1 }, { n: 'Sửa hợp đồng NCC', a: 'w', u: 1, s: '<span class="age">Treo 9 ngày</span>' }]],
+  ['Treo lâu nhất', '', [{ n: 'Đặt lịch cắt tóc', a: 'l', s: '<span class="age">Treo 21 ngày</span>' }]],
+];
+const srow = (t) => `<div class="row ${t.on ? 'on' : ''}"><div class="chk ${t.u ? 'u' : ''}"></div><div class="m"><div class="n">${t.n}</div><div class="s">${ar(t.a)}${t.s ? `<span>${t.s}</span>` : ''}</div></div><span class="tog ${t.on ? 'on' : ''}">${ic('star', 22, t.on)}</span></div>`;
+const P2 = phone('② Bấm "Chọn việc"', 'Bảng gợi ý theo thứ tự: quá hạn → Làm luôn → Bắt tay ngay → treo lâu. Bấm ★ để chọn; có ô tìm cho việc khác.',
+  header() + focusStrip({ items: [F1, F3], empty: 1 }) + seg() + matrixPhone() + bnav() +
+  `<div class="dim"></div><div class="sheet"><div class="grab"></div>
+   <div class="sh"><span class="serif">Chọn việc tiêu điểm</span><small>đã chọn 2/3</small></div>
+   <div class="search">${ic('search', 16)} Tìm việc khác…</div>
+   ${sugg.map(([g, h, rows]) => `<div class="gl">${g}${h ? `<i>· ${h}</i>` : ''}</div>${rows.map(srow).join('')}`).join('')}
+   <div class="done-btn">Xong</div></div>`);
+
+const P3 = phone('③ Sáng hôm sau', 'Tiêu điểm hôm qua chưa xong không tự chuyển sang, cũng không biến mất: app hỏi từng việc.',
+  header('buổi sáng', 'Còn <b>13 việc</b> chưa xong · 2 quá hạn') +
+  `<div class="carry"><div class="ttl">Hôm qua còn 2 việc tiêu điểm chưa xong</div><div class="sub2">Giữ lại làm tiêu điểm hôm nay, hay bỏ ra (việc vẫn còn trong danh sách)?</div>
+    <div class="crow"><div class="chk u"></div><div class="m" style="flex:1;min-width:0"><div class="n">Gửi báo cáo doanh thu tháng 9</div><div class="s">${ar('w')}<span class="late">Quá hạn 3 ngày</span><span class="age">lần 2 được chọn</span></div></div><span class="pill pri">Giữ</span><span class="pill">Bỏ</span></div>
+    <div class="crow"><div class="chk u"></div><div class="m" style="flex:1;min-width:0"><div class="n">Hoàn thiện slide trình bày</div><div class="s">${ar('w')}<span class="next">Bước tiếp: phần số liệu</span></div></div><span class="pill pri">Giữ</span><span class="pill">Bỏ</span></div>
+    <div class="acts"><span class="pill pri">Giữ cả 2</span><span class="pill">Bỏ hết, chọn lại</span></div></div>` +
+  focusStrip({ items: [], empty: 3 }).replace('0/3 xong', 'chưa chọn') + seg() + bnav());
+
+const P4 = phone('④ Xong cả 3', 'Dải chuyển màu teal đậm + chúc mừng; tính vào chuỗi ngày "xong tiêu điểm".',
+  header('buổi chiều', 'Còn <b>11 việc</b> chưa xong · 1 quá hạn') + focusStrip({ items: [F1, F2, F3], doneIdx: [0, 1, 2], win: true }) + seg() +
+  matrixPhone().replace(/class="qr f "/g, 'class="qr f done"') + bnav());
+
+const P5 = phone('⑤ Chi tiết việc', 'Chip "🎯 Tiêu điểm" ngay hàng chip đầu, cạnh 🔥 Gấp / 🏋️ Việc nặng. Việc có subtask thì bước kế tiếp được đánh dấu, dải tiêu điểm và widget hiện bước này.',
+  header() + focusStrip({ items: [F1, F2, F3], doneIdx: [1] }) + seg() + bnav() +
+  `<div class="dim"></div><div class="sheet" style="padding-bottom:30px"><div class="grab"></div>
+   <div class="ttl2"><div class="chk u" style="margin-top:3px"></div><div class="serif">Hoàn thiện slide trình bày</div></div>
+   <div class="chips"><span class="chip on">🎯 Tiêu điểm hôm nay</span><span class="chip urg">🔥 Gấp</span><span class="chip">🏋️ Việc nặng</span><span class="chip">💼 Công việc · Báo cáo Q4</span><span class="chip">📅 15:00 hôm nay</span></div>
+   <div class="hint2">Bấm lại để bỏ khỏi tiêu điểm. Đủ 3 việc thì app hỏi muốn thay việc nào.</div>
+   <div class="subs"><div class="lbl2">Các bước · 1/3</div>
+     <div class="sub done"><div class="chk done">${ic('check', 11)}</div>Dàn ý + mở đầu</div>
+     <div class="sub nx"><div class="chk"></div>Phần số liệu<em>bước tiếp</em></div>
+     <div class="sub"><div class="chk"></div>Tập nói 1 lần</div></div></div>`);
+
+// ---- Máy tính ----
+const hours = (from, to, h) => Array.from({ length: to - from + 1 }, (_, i) => `<div class="hr" style="top:${i * h}px"><span>${from + i}:00</span></div>`).join('');
+const DESK = `<div class="frame desk"><div class="app">
+  <aside class="rail"><div class="brand"><span class="logo">N</span>DyNAMic</div>
+    <div class="addrow"><div class="btnp" style="flex:1">${ic('plus', 16)} Thêm việc</div><div class="btnp" style="width:44px">${ic('mic', 18)}</div></div>
+    <div class="nav on">${ic('sun')} Hôm nay</div><div class="nav">${ic('cal')} Lịch</div><div class="nav">${ic('folder')} Dự án</div><div class="nav">${ic('gear')} Cài đặt</div>
+    <div class="area" style="color:var(--area-work)">${ic('brief', 16)} Công việc</div>
+    <div class="pj"><i class="dot" style="--c:${PJ.q4[1]}"></i>Báo cáo Q4</div><div class="pj"><i class="dot" style="--c:${PJ.hd[1]}"></i>Hợp đồng NCC</div>
+    <div class="area" style="color:var(--area-life)">${ic('house', 16)} Cá nhân</div>
+    <div class="pj"><i class="dot" style="--c:${PJ.dl[1]}"></i>Du lịch Đà Lạt</div></aside>
+  <div class="dmain">
+    <div class="dleft">
+      <div class="head"><div class="lbl">Thứ Hai, 14/12</div><h2 class="serif">Chào <span class="hl">buổi sáng</span></h2></div>
+      <div class="sumline">Còn <b>14 việc</b> chưa xong · 3 quá hạn</div>
+      ${focusStrip({ items: [F1, F3], empty: 1 }).replace('<div class="fadd">', '<div class="fadd drop">').replace('gợi ý: quá hạn, Làm luôn, treo lâu', 'thả vào đây')}
+      ${seg()}
+      <div class="dmx"><div class="axes"><span>Chưa gấp</span><span>Gấp</span></div>
+        ${quad('plan', 'Lên kế hoạch', 'nặng')}${quad('now', 'Bắt tay ngay', 'nặng')}${quad('free', 'Lúc rảnh', 'nhẹ')}${quad('quick', 'Làm luôn', 'nhẹ')}</div>
+      <div class="fly" style="left:230px;top:262px"><div class="chk u"></div>Gọi anh Tuấn về hợp đồng</div>
+    </div>
+    <div class="tl"><div class="tlh"><span class="serif">Lịch giờ hôm nay</span><small>kéo việc sang để xếp giờ làm</small></div>
+      <div class="tlb">
+        <div class="tlc">${hours(4, 14, 72)}
+          <div class="nowline" style="top:${(8.2 - 4) * 72}px"></div>
+          <div class="blk" style="--c:var(--area-work);top:${(9 - 4) * 72}px;height:${1.5 * 72 - 4}px"><b><span class="st">★</span> Gửi báo cáo doanh thu tháng 9</b><small>9:00–10:30</small></div>
+          <div class="blk" style="--c:var(--area-work);top:${(11 - 4) * 72}px;height:${72 - 4}px"><b>Họp team sprint planning</b><small>11:00–12:00</small></div>
+        </div>
+        <div class="tlc">${hours(14, 24, 72).replace(/24:00/, '24:00')}
+          <div class="blk" style="--c:var(--area-work);top:${(14 - 14) * 72 + 4}px;height:${2 * 72 - 8}px"><b><span class="st">★</span> Hoàn thiện slide trình bày</b><small>14:00–16:00</small></div>
+          <div class="blk" style="--c:var(--area-life);top:${(18 - 14) * 72}px;height:${72 / 2 - 4}px"><b>Mua quà sinh nhật mẹ</b></div>
+        </div>
+      </div></div>
+  </div></div></div>`;
+
+// ---- Tabs ----
+const VIEWS = {
+  phone: {
+    label: 'Điện thoại',
+    note: `<b>Tiêu điểm = 3 việc bạn hứa xong hôm nay</b>, tách khỏi hạn chót. Hạn chót cứ để đúng ngày thật (hoặc không đặt); "hôm nay làm gì" do dải này quyết định.
+      <ul><li>Dải nằm trên nút Danh sách / Ma trận nên xem kiểu nào cũng thấy nó đầu tiên.</li>
+      <li>Thẻ tự động "★ Nên làm trước" cũ được bỏ, thay bằng tiêu điểm.</li>
+      <li>"Treo X ngày" (cam) = việc tạo lâu chưa xong; "Bước tiếp" (teal) = subtask kế tiếp.</li>
+      <li>Widget Scriptable sau này lấy đúng 3 việc này hiện to nhất.</li></ul>`,
+    html: () => `<div class="phones">${P1}${P2}${P3}${P4}${P5}</div>`,
+  },
+  desk: {
+    label: 'Máy tính (1440)',
+    note: `<b>Máy tính:</b> dải tiêu điểm nằm đầu cột trái (trên Danh sách / Ma trận), lịch giờ bên phải giữ nguyên. <b>Kéo việc từ ma trận thả vào ô trống</b> của dải để chọn (ảnh đang kéo "Gọi anh Tuấn"). Việc tiêu điểm đã xếp giờ có ★ trên khối lịch.`,
+    html: () => `<div class="scaler" id="sc">${DESK}</div>`,
+  },
+};
+let cur = 'phone';
+function render() {
+  document.getElementById('tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="${k === cur ? 'on' : ''}" onclick="cur='${k}';render()">${v.label}</button>`).join('') +
+    `<button class="theme" onclick="document.documentElement.classList.toggle('dark')">Sáng / Tối</button>`;
+  document.getElementById('note').innerHTML = VIEWS[cur].note;
+  document.getElementById('stage').innerHTML = VIEWS[cur].html();
+  fit();
+}
+function fit() {
+  const sc = document.getElementById('sc');
+  if (!sc) return;
+  const w = document.getElementById('stage').clientWidth - 32;
+  const s = Math.min(1, w / 1456);
+  sc.style.transform = `scale(${s})`;
+  sc.style.height = `${896 * s}px`;
+}
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

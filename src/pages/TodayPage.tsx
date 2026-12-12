@@ -19,7 +19,8 @@ import { useAreas, useProjects } from '../lib/api'
 import { displayName } from '../lib/auth'
 import { groupByArea } from '../lib/groups'
 import { isDueToday, isDueWithin, isOverdue } from '../lib/dates'
-import { greetingPhrase, pickFocus, pickNudges, streakDays, todayActive, todaySummary, weekStrip } from '../lib/insights'
+import { greetingPhrase, pickNudges, streakDays, todayActive, todaySummary, weekStrip } from '../lib/insights'
+import { FocusSection } from '../components/FocusStrip'
 import { cn, compareManual, useTaskIndex } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { useAddSheet } from '../lib/useSheets'
@@ -61,8 +62,7 @@ export function TodayPage() {
 
   const name = displayName(session?.user)
   const phrase = greetingPhrase(now)
-  const focus = pickFocus(roots, now)
-  const nudges = pickNudges(roots, focus, now)
+  const nudges = pickNudges(roots, now)
   const sum = todaySummary(roots, now)
   const streak = streakDays(roots, now)
 
@@ -115,6 +115,8 @@ export function TodayPage() {
 
   const body = isLoading ? null : (
     <>
+      <FocusSection roots={roots} childrenOf={children} now={now} />
+
       <WeekStrip days={week} />
 
       {nudges.length > 0 && (
@@ -158,7 +160,7 @@ export function TodayPage() {
       )}
 
       {view === 'matrix' && rest.length > 0 && (
-        <TodayMatrix tasks={sorted} childrenOf={children} focusId={focus?.id} plannable={wide} />
+        <TodayMatrix tasks={sorted} childrenOf={children} plannable={wide} />
       )}
 
       {view === 'list' &&
@@ -181,7 +183,6 @@ export function TodayPage() {
                 tasks={g.tasks}
                 childrenOf={children}
                 showDue={(t) => !isDueToday(t) && isOverdue(t)}
-                highlightId={focus?.id}
                 plannable={wide}
               />
             </section>

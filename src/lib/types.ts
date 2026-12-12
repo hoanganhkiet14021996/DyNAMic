@@ -43,6 +43,8 @@ export interface Task {
   start_at: string | null
   /** Thời lượng dự định (phút); null = 60 */
   plan_minutes: number | null
+  /** Ngày được chọn làm "Tiêu điểm hôm nay" ('yyyy-MM-dd'); null = không */
+  focus_on: string | null
   all_day: boolean
   rrule: string | null
   progress: number

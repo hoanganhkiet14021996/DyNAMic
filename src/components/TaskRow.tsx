@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useAreas, useProjects } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
+import { isFocusToday } from '../lib/focus'
 import { dragging, isPlannedToday, planRange, setPlanHover } from '../lib/plan'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
@@ -14,7 +15,7 @@ import { SwipeRow } from './SwipeRow'
  * ở Hôm nay / Lịch chỉ hiện giờ ở bên phải.
  * `dense` = dòng gọn dưới lịch tháng (Lịch): chữ nhỏ hơn, chỉ một dòng: tên việc + giờ + chấm màu project / khu vực.
  * `handle` = tay nắm kéo thả (đặt cuối dòng), có khi danh sách cho đổi thứ tự.
- * `highlight` = việc "Nên làm trước" ở Hôm nay: nền teal nhạt + vạch trái + nhãn nhỏ, vẫn nằm đúng chỗ trong danh sách.
+ * Việc "Tiêu điểm hôm nay" tự được tô: nền teal nhạt + vạch trái + nhãn 🎯, vẫn nằm đúng chỗ trong danh sách.
  * `plannable` = máy tính, Hôm nay: kéo dòng sang lịch giờ (HTML5 drag & drop); tắt vuốt để không lẫn với kéo.
  */
 export function TaskRow({
@@ -23,7 +24,6 @@ export function TaskRow({
   showDue = false,
   dense = false,
   handle,
-  highlight = false,
   plannable = false,
 }: {
   task: Task
@@ -31,9 +31,9 @@ export function TaskRow({
   showDue?: boolean
   dense?: boolean
   handle?: ReactNode
-  highlight?: boolean
   plannable?: boolean
 }) {
+  const highlight = isFocusToday(task) && task.status !== 'done'
   const open = useOpenTask()
   const actions = useTaskActions()
   const { data: projects } = useProjects()
@@ -125,7 +125,7 @@ export function TaskRow({
           <div className="min-w-0 flex-1">
             <div className={cn('text-base leading-snug font-medium break-words', done && 'text-cap line-through')}>{task.title}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-cap">
-              {highlight && <span className="font-semibold text-teal">★ Nên làm trước</span>}
+              {highlight && <span className="font-semibold text-teal">🎯 Tiêu điểm</span>}
               {task.status === 'doing' && (
                 <span className="rounded-full border border-ring px-2 py-px text-xs font-semibold text-teal">Đang làm</span>
               )}

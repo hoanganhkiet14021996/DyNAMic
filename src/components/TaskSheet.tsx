@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useAreas, useCreateTask, useDeleteTask, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
+import { isFocusToday, nextStep, useFocusActions } from '../lib/focus'
 import { dueLabel, fromInputs, isOverdue, toDateInput, toTimeInput } from '../lib/dates'
 import { cn, isHeavy, newId, taskProgress } from '../lib/tasks'
 import { STATUSES, type Task, type TaskInput } from '../lib/types'
@@ -68,6 +69,7 @@ type Panel = 'due' | 'area' | 'plan' | null
 function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const update = useUpdateTask()
   const actions = useTaskActions()
+  const focusActions = useFocusActions()
   const open = useOpenTask()
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
@@ -144,6 +146,11 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
         )}
         {!isSub && (
           <>
+            {(task.status !== 'done' || isFocusToday(task)) && (
+              <Chip selected={isFocusToday(task)} onClick={() => focusActions.toggle(task)} label="Tiêu điểm hôm nay">
+                🎯 Tiêu điểm hôm nay
+              </Chip>
+            )}
             <Chip selected={task.is_urgent} onClick={() => save({ is_urgent: !task.is_urgent })}>
               🔥 Gấp
             </Chip>
@@ -369,6 +376,7 @@ function Subtasks({ parent, subtasks }: { parent: Task; subtasks: Task[] }) {
   const update = useUpdateTask()
   const del = useDeleteTask()
   const [text, setText] = useState('')
+  const next = nextStep(subtasks)
 
   function add(e: FormEvent) {
     e.preventDefault()
@@ -396,6 +404,7 @@ function Subtasks({ parent, subtasks }: { parent: Task; subtasks: Task[] }) {
               }}
               className={cn('min-w-0 flex-1 bg-transparent py-2 text-base font-medium outline-none', s.status === 'done' && 'text-cap line-through')}
             />
+            {s.id === next?.id && subtasks.length > 1 && <span className="shrink-0 text-xs font-semibold text-teal">bước tiếp</span>}
             <button className="-mr-2 p-2 text-cap" aria-label="Xóa subtask" onClick={() => del.mutate(s.id)}>
               <X size={16} />
             </button>

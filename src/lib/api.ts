@@ -135,6 +135,7 @@ export function useCreateTask() {
         due_at: null,
         start_at: null,
         plan_minutes: null,
+        focus_on: null,
         all_day: false,
         rrule: null,
         progress: 0,

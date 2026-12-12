@@ -75,14 +75,12 @@ export function SortableTaskRows({
   childrenOf,
   showDue,
   dense,
-  highlightId,
   plannable,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
   showDue?: boolean | ((t: Task) => boolean)
   dense?: boolean
-  highlightId?: string
   plannable?: boolean
 }) {
   const reorder = useReorderTasks()
@@ -122,7 +120,6 @@ export function SortableTaskRows({
                 subtasks={childrenOf.get(t.id) ?? []}
                 showDue={typeof showDue === 'function' ? showDue(t) : showDue}
                 dense={dense}
-                highlight={t.id === highlightId}
                 plannable={plannable}
                 handle={<DragHandle controls={controls} />}
               />
