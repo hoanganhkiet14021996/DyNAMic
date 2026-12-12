@@ -1,10 +1,11 @@
-import { Plus } from 'lucide-react'
+import { Mic, Plus } from 'lucide-react'
 import { NavLink, Outlet, useMatch } from 'react-router-dom'
 import { useAreas, useProjects } from '../lib/api'
 import { NAV_ITEMS } from '../lib/nav'
 import { cn } from '../lib/tasks'
 import { useAddSheet } from '../lib/useSheets'
 import { AddSheet } from './AddSheet'
+import { useVoiceAdd } from '../lib/useVoiceAdd'
 import { AreaLabel } from './AreaHeading'
 import { BottomNav } from './BottomNav'
 import { useWide } from '../lib/useWide'
@@ -16,6 +17,7 @@ import { ScheduleSheets } from './ScheduleSheets'
 /** Cột trái cho máy tính: cùng 4 mục như thanh dưới + lối tắt tới khu vực / project. */
 function Rail() {
   const add = useAddSheet()
+  const voiceAdd = useVoiceAdd()
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
   const link = ({ isActive }: { isActive: boolean }) =>
@@ -29,9 +31,14 @@ function Rail() {
         <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="size-7" />
         <span className="font-serif text-xl">DyNAMic</span>
       </div>
-      <button onClick={add.open} className="btn-primary mb-2 w-full">
-        <Plus size={16} /> Thêm việc
-      </button>
+      <div className="mb-2 flex gap-2">
+        <button onClick={add.open} className="btn-primary min-w-0 flex-1">
+          <Plus size={16} /> Thêm việc
+        </button>
+        <button onClick={voiceAdd} aria-label="Nói để thêm việc" title="Nói để thêm việc" className="btn-primary w-11 shrink-0 px-0">
+          <Mic size={18} />
+        </button>
+      </div>
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} className={link}>
           <Icon size={18} strokeWidth={1.9} /> {label}

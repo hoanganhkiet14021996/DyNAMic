@@ -1,12 +1,13 @@
 import { addDays, format } from 'date-fns'
-import { ChevronRight } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { ChevronRight, Mic, Square } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAreas, useCreateTask, useDeleteTask, useProjects } from '../lib/api'
 import { fromInputs, today } from '../lib/dates'
 import { cn, newId } from '../lib/tasks'
 import { useAddSheet } from '../lib/useSheets'
+import { cancelListening, NO_SPEECH_HINT, onSpeechText, startListening, stopListening, useSpeech } from '../lib/useSpeech'
 import { AreaLabel } from './AreaHeading'
 import { Chip } from './ui/Chip'
 import { ProjectChips } from './ProjectChips'
@@ -59,7 +60,15 @@ function useContextDefaults() {
 export function AddSheet() {
   const add = useAddSheet()
   return (
-    <Sheet open={add.isOpen} onOpenChange={(o) => !o && add.close()} title="Thêm việc">
+    <Sheet
+      open={add.isOpen}
+      onOpenChange={(o) => {
+        if (o) return
+        cancelListening() // đóng bảng thì thôi nghe
+        add.close()
+      }}
+      title="Thêm việc"
+    >
       {add.isOpen && <AddBody />}
     </Sheet>
   )
@@ -84,10 +93,28 @@ function AddBody() {
   const [notes, setNotes] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // Nói để thêm việc: chữ nghe được nối vào sau chữ đã có trong ô lúc bắt đầu nói
+  const speech = useSpeech()
+  // Mở bảng không phải bằng nút 🎤 → bỏ chữ cũ còn sót của lần nói trước
+  const listeningAtOpen = useRef(speech.listening)
+  useEffect(() => {
+    if (!listeningAtOpen.current) cancelListening()
+  }, [])
+  useEffect(() => onSpeechText(setTitle), [])
+
+  function toggleMic() {
+    if (speech.listening) return stopListening()
+    if (!startListening(title.trim())) {
+      inputRef.current?.focus()
+      toast(NO_SPEECH_HINT)
+    }
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault()
     let text = title.trim()
     if (!text) return
+    cancelListening()
     // Phím tắt: gõ "!" (hoặc !1 !2 !3 như trước) = Gấp
     let isUrgent = urgent
     text = text.replace(/(^|\s)![1-3]?(?=\s|$)/g, (_m, sp) => {
@@ -127,16 +154,31 @@ function AddBody() {
 
   return (
     <form onSubmit={submit}>
-      <input
-        ref={inputRef}
-        autoFocus
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Việc cần làm?"
-        enterKeyHint="done"
-        aria-label="Việc cần làm"
-        className="w-full rounded-[10px] border-[1.5px] border-brand bg-canvas px-3.5 py-3 text-base font-medium outline-none placeholder:font-normal placeholder:text-cap"
-      />
+      <div className="relative">
+        <input
+          ref={inputRef}
+          // đang nghe thì không bật bàn phím che màn hình
+          autoFocus={!speech.listening}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={speech.listening ? 'Đang nghe… cứ nói đi' : 'Việc cần làm?'}
+          enterKeyHint="done"
+          aria-label="Việc cần làm"
+          className="w-full rounded-[10px] border-[1.5px] border-brand bg-canvas py-3 pr-13 pl-3.5 text-base font-medium outline-none placeholder:font-normal placeholder:text-cap"
+        />
+        <button
+          type="button"
+          onClick={toggleMic}
+          aria-label={speech.listening ? 'Dừng nghe' : 'Nói để thêm việc'}
+          aria-pressed={speech.listening}
+          className={cn(
+            'absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg',
+            speech.listening ? 'animate-pulse bg-brand text-on-brand' : 'text-cap hover:text-ink',
+          )}
+        >
+          {speech.listening ? <Square size={16} fill="currentColor" /> : <Mic size={20} />}
+        </button>
+      </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
         {(
