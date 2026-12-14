@@ -1,4 +1,4 @@
-import { Plus, Search, Star, Target, X } from 'lucide-react'
+import { History, Plus, Search, Star, Target, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useAreas } from '../lib/api'
@@ -84,84 +84,78 @@ function FocusStrip({
         setOver(false)
         if (dragging.task) focusActions.add(dragging.task)
       }}
+      // Thẻ nổi bật duy nhất của màn (guideline): nền màu nhấn đậm, chữ sáng
       className={cn(
-        'mx-4 mt-1 mb-1 overflow-hidden rounded-2xl border-[1.5px] transition-colors',
-        win ? 'border-teal bg-teal text-on-teal' : 'border-teal/50 bg-hl-row',
+        'mx-4 mt-1 mb-3 overflow-hidden rounded-[14px] bg-teal px-4 pt-3.5 pb-3 text-on-teal transition-shadow',
         over && 'ring-2 ring-teal ring-offset-2 ring-offset-canvas',
       )}
     >
-      <div className="flex items-center gap-2 px-3.5 pt-2.5 pb-1.5">
-        <Target size={18} className={win ? 'text-on-teal' : 'text-teal'} />
-        <h2 className={cn('min-w-0 truncate font-serif text-lg leading-tight font-normal', win ? 'text-on-teal' : 'text-teal')}>
-          Tiêu điểm hôm nay
-        </h2>
-        <span className={cn('ml-auto shrink-0 text-xs font-semibold whitespace-nowrap', win ? 'text-on-teal/80' : 'text-cap')}>
-          {focus.length ? `${done}/${focus.length} xong` : 'chưa chọn'}
-        </span>
-        <span className="flex shrink-0 gap-1" aria-hidden>
-          {Array.from({ length: pips }, (_, i) => (
-            <i
-              key={i}
-              className={cn('h-1.5 rounded-full', pips > FOCUS_MAX ? 'w-2.5' : 'w-4', i < done ? (win ? 'bg-on-teal' : 'bg-teal') : win ? 'bg-on-teal/30' : 'bg-rule2')}
-            />
-          ))}
+      <div className="flex items-baseline gap-2">
+        <Target size={17} className="shrink-0 self-center" />
+        <h2 className="min-w-0 truncate text-lg leading-tight font-semibold">Tiêu điểm hôm nay</h2>
+        <span className="num ml-auto shrink-0 text-fn whitespace-nowrap opacity-75">
+          {focus.length ? `${done} / ${focus.length} xong` : `tối đa ${FOCUS_MAX} việc`}
         </span>
       </div>
-
-      {win && (
-        <div className="px-3.5 pb-2.5 text-sm">
-          <div className="font-serif text-xl leading-snug">Xong cả {focus.length} rồi 🎉</div>
-          {streak > 1 ? `Chuỗi ${streak} ngày xong tiêu điểm. ` : ''}
-          Còn sức thì chọn thêm 1 việc nhé.
+      {focus.length > 0 && (
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-on-teal/20" aria-hidden>
+          <div
+            className="h-full rounded-full bg-on-teal transition-[width] duration-500"
+            style={{ width: `${Math.max(4, (done / Math.max(pips, focus.length)) * 100)}%` }}
+          />
         </div>
       )}
 
-      {focus.map((t, i) => (
-        <FocusRow key={t.id} task={t} index={i + 1} subtasks={childrenOf.get(t.id) ?? []} now={now} win={win} />
-      ))}
+      {win && (
+        <div className="mt-3 text-sm">
+          <div className="font-serif text-xl leading-snug font-semibold">Xong cả {focus.length} rồi 🎉</div>
+          <span className="opacity-80">
+            {streak > 1 ? `Chuỗi ${streak} ngày xong tiêu điểm. ` : ''}
+            Còn sức thì chọn thêm 1 việc nhé.
+          </span>
+        </div>
+      )}
+
+      <div className="mt-1">
+        {focus.map((t) => (
+          <FocusRow key={t.id} task={t} subtasks={childrenOf.get(t.id) ?? []} now={now} />
+        ))}
+      </div>
 
       {empty > 0 && (
         <button
           type="button"
           onClick={onPick}
-          className={cn(
-            'flex min-h-12 w-full items-center gap-2.5 border-t border-dashed px-3.5 text-left text-sm font-semibold',
-            win ? 'border-on-teal/30 text-on-teal' : 'border-teal/35 text-teal',
-          )}
+          className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-canvas px-4 text-btn font-semibold text-teal transition-transform active:scale-[0.97] dark:bg-on-teal dark:text-teal"
         >
-          <span className="flex size-[22px] items-center justify-center rounded-full border-[1.8px] border-dashed border-current opacity-70">
-            <Plus size={13} />
-          </span>
+          <Plus size={16} />
           {focus.length ? 'Chọn thêm việc' : 'Chọn việc phải xong hôm nay'}
-          <span className={cn('ml-auto text-xs font-normal', win ? 'text-on-teal/70' : 'text-cap')}>
-            {focus.length ? (win ? 'không bắt buộc' : `còn ${empty} chỗ`) : `tối đa ${FOCUS_MAX} việc`}
-          </span>
+          {focus.length > 0 && <span className="ml-1 text-fn font-normal opacity-70">{win ? 'không bắt buộc' : `còn ${empty} chỗ`}</span>}
         </button>
       )}
     </section>
   )
 }
 
-function FocusRow({ task, index, subtasks, now, win }: { task: Task; index: number; subtasks: Task[]; now: Date; win: boolean }) {
+function FocusRow({ task, subtasks, now }: { task: Task; subtasks: Task[]; now: Date }) {
   const open = useOpenTask()
   const actions = useTaskActions()
   const focusActions = useFocusActions()
   const done = task.status === 'done'
   const step = done ? null : nextStep(subtasks)
   return (
-    <div className={cn('flex min-h-[52px] items-center gap-3 border-t py-1.5 pl-3.5', win ? 'border-on-teal/20' : 'border-teal/15')}>
-      <span className={cn('w-3 text-center font-serif text-sm', win ? 'text-on-teal/70' : 'text-cap')}>{index}</span>
-      <PenCheck task={task} size={22} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
+    <div className="flex min-h-[52px] items-center gap-3 border-t border-on-teal/20 py-1.5 first:border-t-0">
+      <PenCheck hero task={task} size={24} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
       <button type="button" onClick={() => open(task.id)} className="min-w-0 flex-1 py-1 text-left">
-        <div className={cn('truncate text-base font-medium', done && 'font-normal line-through opacity-70')}>{task.title}</div>
-        <TaskMeta task={task} subtasks={subtasks} now={now} step={step} muted={win} />
+        <div className={cn('truncate text-base', done && 'line-through opacity-60')}>{task.title}</div>
+        <TaskMeta task={task} subtasks={subtasks} now={now} step={step} muted />
       </button>
       <button
         type="button"
         aria-label={`Bỏ “${task.title}” khỏi tiêu điểm`}
         title="Bỏ khỏi tiêu điểm"
         onClick={() => focusActions.remove(task)}
-        className={cn('flex size-11 shrink-0 items-center justify-center', win ? 'text-on-teal/60' : 'text-cap opacity-60 hover:opacity-100')}
+        className="-mr-2 flex size-11 shrink-0 items-center justify-center opacity-55 hover:opacity-100"
       >
         <X size={16} />
       </button>
@@ -197,7 +191,7 @@ function TaskMeta({
         {subtasks.filter((s) => s.status === 'done').length}/{subtasks.length}
       </span>,
     )
-  if (!done && age >= STALE_DAYS) parts.push(<span key="g" className={cn('font-semibold', !muted && 'text-amber')}>Treo {age} ngày</span>)
+  if (!done && age >= STALE_DAYS) parts.push(<span key="g" className={cn('font-semibold', !muted && 'text-stale')}>Treo {age} ngày</span>)
   if (!parts.length) return null
   return <div className={cn('mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs', muted ? 'opacity-75' : 'text-cap')}>{parts}</div>
 }
@@ -219,36 +213,39 @@ function CarryCard({ tasks, childrenOf, now, roomLeft }: { tasks: Task[]; childr
   const dropAll = () => tasks.forEach((t) => focusActions.remove(t, { silent: true }))
 
   return (
-    <section className="mx-4 mt-1 mb-3 rounded-2xl border-[1.5px] border-amber/50 bg-q-quick px-3.5 py-3">
-      <h2 className="font-serif text-base leading-snug font-normal">
-        {when} còn {tasks.length} việc tiêu điểm chưa xong
-      </h2>
-      <p className="text-xs text-cap">Giữ lại làm tiêu điểm hôm nay, hay bỏ ra? (việc vẫn còn trong danh sách)</p>
+    // Hỏi nhẹ, cho từ chối (guideline): thẻ xám, nút nhạt "Giữ" + nút chữ "Bỏ"
+    <section className="card mx-4 mt-1 mb-3 px-4 py-3.5">
+      <div className="flex items-start gap-3">
+        <span className="flex size-[29px] shrink-0 items-center justify-center rounded-[7px] bg-tint text-teal" aria-hidden>
+          <History size={17} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base leading-snug font-semibold">
+            {when} còn {tasks.length} việc tiêu điểm
+          </h2>
+          <p className="text-fn text-cap">Giữ lại làm hôm nay, hay bỏ ra? Việc vẫn còn trong danh sách.</p>
+        </div>
+      </div>
       {tasks.map((t) => (
-        <div key={t.id} className="mt-2 flex items-center gap-2.5 border-t border-amber/20 pt-2">
+        <div key={t.id} className="mt-2.5 ml-[41px] flex items-center gap-1.5 border-t border-rule2/70 pt-2.5">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium">{t.title}</div>
+            <div className="truncate text-base">{t.title}</div>
             <TaskMeta task={t} subtasks={childrenOf.get(t.id) ?? []} now={now} />
           </div>
-          <button
-            type="button"
-            className="btn-primary min-h-11 px-3.5 text-sm"
-            disabled={roomLeft <= 0}
-            onClick={() => focusActions.add(t, { silent: true })}
-          >
+          <button type="button" className="btn-tint px-3.5" disabled={roomLeft <= 0} onClick={() => focusActions.add(t, { silent: true })}>
             Giữ
           </button>
-          <button type="button" className="btn-outline min-h-11 px-3.5 text-sm" onClick={() => focusActions.remove(t, { silent: true })}>
+          <button type="button" className="btn px-2.5 font-medium text-teal" onClick={() => focusActions.remove(t, { silent: true })}>
             Bỏ
           </button>
         </div>
       ))}
       {tasks.length > 1 && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <button type="button" className="btn-primary min-h-11 px-4 text-sm" disabled={roomLeft <= 0} onClick={keepAll}>
+        <div className="mt-2.5 ml-[41px] flex flex-wrap gap-1.5">
+          <button type="button" className="btn-tint" disabled={roomLeft <= 0} onClick={keepAll}>
             Giữ cả {tasks.length}
           </button>
-          <button type="button" className="btn-outline min-h-11 px-4 text-sm" onClick={dropAll}>
+          <button type="button" className="btn px-2.5 font-medium text-teal" onClick={dropAll}>
             Bỏ hết, chọn lại
           </button>
         </div>

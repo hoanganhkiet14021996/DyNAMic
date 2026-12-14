@@ -23,10 +23,10 @@ function Rail() {
   const link = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex min-h-10 items-center gap-2.5 rounded-[10px] px-3 text-sm font-medium text-body',
-      isActive && 'bg-alt font-semibold text-teal',
+      isActive && 'bg-tint font-semibold text-teal',
     )
   return (
-    <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r border-rule p-4 md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col gap-1 overflow-y-auto bg-alt p-4 md:flex">
       <div className="flex items-center gap-2 px-1 pb-3">
         <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="size-7" />
         <span className="font-serif text-xl">DyNAMic</span>
@@ -35,7 +35,7 @@ function Rail() {
         <button onClick={add.open} className="btn-primary min-w-0 flex-1">
           <Plus size={16} /> Thêm việc
         </button>
-        <button onClick={voiceAdd} aria-label="Nói để thêm việc" title="Nói để thêm việc" className="btn-primary w-11 shrink-0 px-0">
+        <button onClick={voiceAdd} aria-label="Nói để thêm việc" title="Nói để thêm việc" className="btn-tint w-11 shrink-0 px-0">
           <Mic size={18} />
         </button>
       </div>

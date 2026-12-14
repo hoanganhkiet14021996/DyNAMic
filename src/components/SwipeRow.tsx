@@ -33,7 +33,7 @@ export function SwipeRow({
     setOpen(target !== 0)
   }
 
-  if (disabled) return <div onClick={onTap}>{children}</div>
+  if (disabled) return <div className="bg-alt" onClick={onTap}>{children}</div>
 
   return (
     <div className="relative overflow-hidden">
@@ -52,7 +52,7 @@ export function SwipeRow({
         dragConstraints={{ left: OPEN_X, right: 120 }}
         dragElastic={0.08}
         style={{ x }}
-        className="relative bg-canvas"
+        className="relative bg-alt"
         onDragStart={() => {
           dragged.current = true
         }}

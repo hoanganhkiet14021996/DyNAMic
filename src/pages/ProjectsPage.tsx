@@ -27,7 +27,7 @@ export function ProjectsPage() {
 
   return (
     <>
-      <PageHeader label="Mọi việc ở một chỗ" title="Dự án" />
+      <PageHeader title="Dự án" sub="Mọi việc ở một chỗ" />
 
       <label className="mx-5 flex min-h-11 items-center gap-2.5 rounded-[10px] border border-rule2 px-3.5 text-sm text-cap focus-within:border-brand">
         <Search size={18} />

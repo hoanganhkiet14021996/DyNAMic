@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DyNAMic — sửa theo guideline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* ============ Trang mockup (không phải app) ============ */
+  body { margin: 0; background: #e9e7e1; font-family: Inter, system-ui, sans-serif; color: #222; }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1.page { font: 700 28px/1.2 Inter; letter-spacing: -0.02em; margin: 0 0 6px; }
+  p.lead { margin: 0 0 18px; color: #555; font-size: 15px; max-width: 900px; line-height: 1.5; }
+  .bar { position: sticky; top: 0; z-index: 10; background: #e9e7e1ee; backdrop-filter: blur(6px); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; border-bottom: 1px solid #d5d1c7; margin-bottom: 22px; }
+  .bar .grp { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+  .seg-m { display: inline-flex; background: #d6d2c8; border-radius: 9px; padding: 2px; }
+  .seg-m button { border: 0; background: none; font: 500 13px Inter; padding: 6px 11px; border-radius: 7px; cursor: pointer; color: #444; }
+  .seg-m button.on { background: #fff; color: #111; box-shadow: 0 1px 3px #0002; font-weight: 600; }
+  h2.sec { font: 700 20px/1.3 Inter; margin: 34px 0 6px; }
+  p.sec { margin: 0 0 16px; color: #555; font-size: 14px; }
+  .row-phones { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+  .cap { font-size: 13px; font-weight: 600; color: #444; margin: 0 0 8px; }
+  .cap small { display: block; font-weight: 400; color: #777; margin-top: 2px; }
+  .shot { width: 300px; border-radius: 28px; border: 6px solid #1d1d1f; display: block; }
+  .vs { align-self: center; font-size: 28px; color: #999; }
+
+  table.issues { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13.5px; line-height: 1.45; }
+  table.issues th { text-align: left; background: #f3f1ec; font-weight: 600; padding: 10px 12px; color: #444; }
+  table.issues td { padding: 10px 12px; border-top: 1px solid #eee; vertical-align: top; }
+  table.issues td:first-child { font-weight: 600; width: 22px; color: #888; }
+  .lv { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .lv.hi { background: #fde2dc; color: #a12a12; } .lv.md { background: #fbefd2; color: #8a5a00; } .lv.lo { background: #e6eef3; color: #2d5670; }
+  ul.ok { background: #fff; border-radius: 12px; padding: 14px 18px 14px 36px; font-size: 14px; line-height: 1.7; margin: 0; }
+  code { background: #f1efe9; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+
+  /* ============ Bảng màu (biến) ============ */
+  .ph {
+    --t2a: 60%; --red-soft: color-mix(in srgb, var(--red) 14%, transparent);
+    --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
+    --text2: color-mix(in srgb, var(--text) var(--t2a), transparent);
+    --text3: color-mix(in srgb, var(--text) 38%, transparent);
+    --sep: color-mix(in srgb, var(--text) 14%, transparent);
+    --track: color-mix(in srgb, var(--text) 12%, transparent);
+  }
+  /* A. DyNAMic gọn: giữ ngà + teal, bỏ nâu → 1 màu nhấn */
+  [data-pal="dyn"] .ph { --bg:#fbf6e9; --surface:#f2ead7; --surface2:#e7dcc2; --text:#26251e; --acc:#0c4243; --on-acc:#fffdf8; --hero:#0c4243; --on-hero:#fffdf8; --on-hero2:#a9d6cf; --hbtn-bg:#fffdf8; --hbtn-fg:#0c4243; --red:#a3203f; --orange:#c2410c; --work:#24508f; --life:#2f7a4b; --tabbar:#f2ead7; }
+  [data-pal="dyn"][data-theme="dark"] .ph { --bg:#0f4a4d; --surface:#165a5d; --surface2:#1f6a6d; --text:#fefffa; --acc:#a8f0e6; --on-acc:#0f4a4d; --hero:#a8f0e6; --on-hero:#0f4a4d; --on-hero2:#2b6c6b; --hbtn-bg:#0f4a4d; --hbtn-fg:#a8f0e6; --red:#ff9bb7; --orange:#ffb27d; --work:#a9c8ff; --life:#9be8b4; --tabbar:#135356; }
+  /* B. Guideline: Trắng + xanh băng / Navy + neon */
+  [data-pal="ice"] .ph { --bg:#fefffa; --surface:#f0f1ec; --surface2:#e4e5e0; --text:#2b2c31; --acc:#0f4c6e; --on-acc:#fefffa; --hero:#0f4c6e; --on-hero:#fefffa; --on-hero2:#b4cedc; --hbtn-bg:#fefffa; --hbtn-fg:#0f4c6e; --red:#d70015; --orange:#c25400; --work:#0f4c6e; --life:#3a3b41; --tabbar:#f0f1ec; }
+  [data-pal="ice"][data-theme="dark"] .ph { --bg:#092742; --surface:#113557; --surface2:#18416a; --text:#fefffa; --acc:#d4f70f; --on-acc:#092742; --hero:#fefffa; --on-hero:#092742; --on-hero2:#4a6580; --hbtn-bg:#092742; --hbtn-fg:#d4f70f; --red:#ff453a; --orange:#ff9f0a; --work:#a9bccf; --life:#d4f70f; --tabbar:#113557; }
+  /* C. Guideline: Than chì + vàng gold (NNgize) */
+  [data-pal="gold"] .ph { --bg:#f4f4f7; --surface:#ffffff; --surface2:#ececef; --text:#2b2c31; --acc:#a07a2c; --on-acc:#ffffff; --hero:#2b2c31; --on-hero:#f7f7f8; --on-hero2:#bcbcc4; --hbtn-bg:#a07a2c; --hbtn-fg:#ffffff; --red:#d70015; --orange:#b35a2e; --work:#8a6620; --life:#1b6a92; --tabbar:#ffffff; }
+  [data-pal="gold"][data-theme="dark"] .ph { --bg:#18181b; --surface:#232327; --surface2:#2d2d32; --text:#f7f7f8; --acc:#d9b66e; --on-acc:#231a08; --hero:#111114; --on-hero:#f7f7f8; --on-hero2:#9a9aa3; --hbtn-bg:#d9b66e; --hbtn-fg:#231a08; --red:#ff453a; --orange:#e0997a; --work:#d9b66e; --life:#5fb3d9; --tabbar:#232327; }
+
+  /* ============ Điện thoại "sau khi sửa" ============ */
+  .ph { width: 390px; height: 844px; border-radius: 46px; border: 10px solid #1d1d1f; background: var(--bg); color: var(--text); position: relative; overflow: hidden; box-shadow: 0 20px 50px #0003; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 17px; line-height: 1.29; letter-spacing: -0.01em; }
+  .scr { position: absolute; inset: 0; overflow-y: auto; padding: 54px 16px 120px; scrollbar-width: none; }
+  .scr::-webkit-scrollbar { display: none; }
+  .island { position: absolute; top: 11px; left: 50%; translate: -50% 0; width: 120px; height: 34px; border-radius: 20px; background: #000; z-index: 5; }
+  .num { font-variant-numeric: tabular-nums; }
+  [data-head="serif"] .lt, [data-head="serif"] .t3 { font-family: Fraunces, Georgia, serif; letter-spacing: -0.01em; }
+  [data-head="serif"] .lt { font-weight: 600; }
+
+  .hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .lt { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.028em; margin: 0; }
+  .sub { font-size: 15px; color: var(--text2); margin-top: 3px; }
+  .ring { width: 48px; height: 48px; position: relative; flex-shrink: 0; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+
+  .card { background: var(--surface); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .glabel { font-size: 13px; color: var(--text2); margin: 20px 4px 7px; display: flex; align-items: center; gap: 7px; }
+  .glabel .gdot { width: 8px; height: 8px; border-radius: 3px; }
+  .glabel .rt { margin-left: auto; }
+  .ico { width: 29px; height: 29px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; background: var(--acc-soft); color: var(--acc); }
+  .ico svg { width: 17px; height: 17px; stroke-width: 1.8; }
+  .t-title { font-size: 17px; font-weight: 600; }
+  .fn { font-size: 13px; color: var(--text2); line-height: 1.38; }
+  .x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--text3); background: none; border: 0; margin: -6px -6px 0 0; }
+  .x svg { width: 18px; height: 18px; }
+
+  .btn-tint { background: var(--acc-soft); color: var(--acc); font: 600 15px Inter; border: 0; height: 35px; padding: 0 14px; border-radius: 8px; }
+  .btn-text { background: none; border: 0; color: var(--acc); font: 500 15px Inter; height: 35px; padding: 0 8px; }
+  .btn-main { width: 100%; height: 50px; border: 0; border-radius: 12px; background: var(--acc); color: var(--on-acc); font: 600 17px Inter; }
+  .btn-red { width: 100%; height: 44px; border: 0; background: none; color: var(--red); font: 500 15px Inter; }
+  .press { transition: transform .14s cubic-bezier(.32,.72,0,1); cursor: pointer; }
+  .press:active { transform: scale(.97); }
+
+  /* Thẻ nổi bật: Tiêu điểm */
+  .hero { background: var(--hero); color: var(--on-hero); border-radius: 14px; padding: 16px 16px 12px; margin-bottom: 12px; }
+  .hero .fn { color: var(--on-hero2); }
+  .hero .bar8 { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--on-hero) 18%, transparent); margin: 10px 0 4px; overflow: hidden; }
+  .hero .bar8 i { display: block; height: 100%; border-radius: 99px; background: var(--on-hero); }
+  .hrow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: .5px solid color-mix(in srgb, var(--on-hero) 20%, transparent); }
+  .hrow:first-of-type { border-top: 0; }
+  .tick { width: 26px; height: 26px; border-radius: 50%; border: 1.8px solid currentColor; flex-shrink: 0; opacity: .55; margin-top: 1px; }
+  .tick.urg { border-color: var(--orange); opacity: 1; }
+  .hero .tick.urg { border-color: var(--on-hero); opacity: 1; border-width: 2.4px; }
+  .tick.done { background: var(--acc); border-color: var(--acc); opacity: 1; display: grid; place-items: center; color: var(--on-acc); }
+  .tick.done svg { width: 15px; height: 15px; stroke-width: 3; }
+  .hname { font-size: 16px; font-weight: 400; line-height: 1.3; }
+  .hero-btn { background: var(--hbtn-bg); color: var(--hbtn-fg); border: 0; height: 35px; padding: 0 14px; border-radius: 99px; font: 600 15px Inter; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .hero-btn svg { width: 16px; height: 16px; }
+
+  /* Dải tuần */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 2px; }
+  .week .d { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .week .n { width: 34px; height: 34px; margin: 4px auto 0; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .week .n.today { background: var(--acc); color: var(--on-acc); font-weight: 600; }
+  .week .dot { width: 5px; height: 5px; border-radius: 50%; margin: 5px auto 0; background: var(--acc); }
+  .week .dot.off { background: transparent; }
+
+  /* Thanh chọn kiểu iOS */
+  .segc { display: flex; background: rgba(118,118,128,.16); border-radius: 9px; padding: 2px; height: 36px; position: relative; margin: 20px 0 4px; }
+  [data-theme="dark"] .segc { background: rgba(118,118,128,.28); }
+  .segc button { flex: 1; border: 0; background: none; font: 400 15px Inter; color: var(--text2); position: relative; z-index: 1; border-radius: 7px; cursor: pointer; }
+  .segc button.on { color: var(--text); font-weight: 600; }
+  .segc .pill { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3); border-radius: 7px; background: var(--bg); box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .25s cubic-bezier(.32,.72,0,1); }
+  [data-theme="dark"] .segc .pill { background: color-mix(in srgb, var(--text) 26%, var(--surface)); }
+
+  /* Danh sách: thẻ nhóm (mặc định) */
+  .list { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .lrow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; min-height: 44px; box-sizing: border-box; position: relative; }
+  .lrow + .lrow::before { content: ''; position: absolute; top: 0; left: 54px; right: 0; border-top: .5px solid var(--sep); }
+  .lrow .main { flex: 1; min-width: 0; }
+  .lrow .acc { font-size: 15px; color: var(--text2); font-variant-numeric: tabular-nums; padding-top: 1px; }
+  .tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: 6px; background: var(--surface2); color: var(--text2); vertical-align: 1px; margin-left: 4px; }
+  .tag.acc { background: var(--acc-soft); color: var(--acc); }
+  .tag.urg { background: color-mix(in srgb, var(--orange) 15%, transparent); color: var(--orange); }
+  .red { color: var(--red); }
+  /* Danh sách: thẻ riêng */
+  [data-rows="cards"] .list { background: none; border-radius: 0; overflow: visible; }
+  [data-rows="cards"] .lrow { background: var(--surface); border-radius: 14px; margin-bottom: 8px; min-height: 66px; box-sizing: border-box; align-items: center; }
+  [data-rows="cards"] .lrow + .lrow::before { display: none; }
+
+  /* Ma trận */
+  .axis { display: grid; grid-template-columns: 22px 1fr 1fr; gap: 8px; font-size: 13px; color: var(--text2); margin: 14px 0 6px; text-align: center; }
+  .mx { display: grid; grid-template-columns: 22px 1fr 1fr; grid-template-rows: auto auto; gap: 8px; }
+  .mx .side { writing-mode: vertical-rl; rotate: 180deg; font-size: 13px; color: var(--text2); text-align: center; }
+  .q { background: var(--surface); border-radius: 14px; padding: 12px; min-height: 150px; }
+  .q .qh { display: flex; align-items: center; gap: 8px; }
+  .q .qh .ico { width: 24px; height: 24px; border-radius: 7px; }
+  .q .qh .ico svg { width: 14px; height: 14px; }
+  .q .qn { font-size: 15px; font-weight: 600; flex: 1; }
+  .q .qc { font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .q .qs { font-size: 12px; color: var(--text2); margin: 2px 0 6px 32px; }
+  .q .it { display: flex; gap: 9px; padding: 8px 0; align-items: flex-start; border-top: .5px solid var(--sep); }
+  .q .it .tick { width: 20px; height: 20px; margin-top: 0; }
+  .q .it .nm { font-size: 15px; line-height: 1.3; }
+  .q .it .fn { font-size: 12px; }
+  .q .empty { font-size: 13px; color: var(--text3); padding: 10px 0; border-top: .5px solid var(--sep); }
+  .q .ar { font-size: 12px; font-weight: 500; color: var(--text2); margin: 8px 0 0; display: flex; align-items: center; gap: 5px; }
+  .q .ar i { width: 7px; height: 7px; border-radius: 2px; }
+  .ico.red { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+  .ico.grey { background: var(--surface2); color: var(--text2); }
+
+  /* Thanh tab */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding-bottom: 26px; background: color-mix(in srgb, var(--tabbar) 92%, transparent); backdrop-filter: blur(14px); display: flex; align-items: flex-start; z-index: 4; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 8px; font-size: 12px; font-weight: 500; color: var(--text2); }
+  .tab svg { width: 24px; height: 24px; stroke-width: 1.7; }
+  .tab.on { color: var(--acc); font-weight: 600; }
+  .fab { flex: 0 0 112px; display: flex; justify-content: center; }
+  .fab .pillb { margin-top: -18px; height: 56px; border-radius: 28px; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; box-shadow: 0 6px 16px color-mix(in srgb, var(--acc) 40%, transparent); border: 4px solid var(--bg); }
+  .fab .pillb span { width: 50px; height: 100%; display: grid; place-items: center; }
+  .fab .pillb i.sp { width: 1px; height: 24px; background: color-mix(in srgb, var(--on-acc) 30%, transparent); }
+  .fab svg { width: 24px; height: 24px; stroke-width: 2.2; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: var(--text); opacity: .8; z-index: 6; }
+
+  /* Sheet chi tiết */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 7; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 58px; background: var(--bg); border-radius: 22px 22px 0 0; z-index: 8; overflow-y: auto; padding: 8px 16px 60px; scrollbar-width: none; }
+  [data-theme="dark"] .sheet { background: var(--surface); }
+  [data-theme="dark"] .sheet .list, [data-theme="dark"] .sheet .notes { background: var(--surface2); }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--text3); margin: 0 auto 10px; }
+  .shdr { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+  .shdr .c { font-size: 17px; font-weight: 600; }
+  .icb { width: 32px; height: 32px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; color: var(--text2); }
+  .icb svg { width: 18px; height: 18px; }
+  .t3 { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 10px 0 12px; letter-spacing: -0.021em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chipx { height: 32px; padding: 0 13px; border-radius: 99px; background: var(--surface); font: 400 14px Inter; color: var(--text); display: inline-flex; align-items: center; gap: 6px; border: 0; }
+  [data-theme="dark"] .sheet .chipx { background: var(--surface2); }
+  .chipx.on { background: var(--acc-soft); color: var(--acc); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 38%, transparent); }
+  .kv { display: flex; align-items: center; gap: 12px; padding: 11px 16px; min-height: 44px; box-sizing: border-box; position: relative; }
+  .kv + .kv::before { content: ''; position: absolute; top: 0; left: 57px; right: 0; border-top: .5px solid var(--sep); }
+  .kv .k { flex: 1; font-size: 17px; white-space: nowrap; }
+  .kv .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v { font-size: 17px; color: var(--text2); }
+  .kv .chev { color: var(--text3); width: 16px; height: 16px; }
+  .prog { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 8px; }
+  .prog i { display: block; height: 100%; background: var(--acc); border-radius: 99px; }
+  .notes { background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: 16px; color: var(--text2); min-height: 60px; margin-bottom: 18px; }
+</style>
+</head>
+<body data-pal="dyn" data-theme="light" data-head="serif" data-rows="group">
+<div class="wrap">
+  <h1 class="page">DyNAMic — sửa theo guideline</h1>
+  <p class="lead">So sánh app hiện tại với <code>D:\AI Work\guidelines</code> (UI-UX-app-guideline, chuẩn iOS, màu sắc). Bên trái là ảnh chụp app bây giờ, bên phải là 3 màn hình sau khi sửa. Dùng các nút dưới đây để đổi bảng màu, sáng/tối, chữ tiêu đề và kiểu dòng việc.</p>
+
+  <div class="bar">
+    <div class="grp">Bảng màu
+      <div class="seg-m" data-set="pal">
+        <button data-v="dyn" class="on">A · DyNAMic gọn (ngà + teal)</button>
+        <button data-v="ice">B · Trắng + xanh băng / Navy + neon</button>
+        <button data-v="gold">C · Than chì + vàng gold</button>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="seg-m" data-set="theme"><button data-v="light" class="on">Sáng</button><button data-v="dark">Tối</button></div>
+    </div>
+    <div class="grp">Chữ tiêu đề
+      <div class="seg-m" data-set="head"><button data-v="serif" class="on">Fraunces (như cũ)</button><button data-v="sans">Inter (theo guideline)</button></div>
+    </div>
+    <div class="grp">Dòng việc
+      <div class="seg-m" data-set="rows"><button data-v="group" class="on">Thẻ nhóm (kiểu iOS)</button><button data-v="cards">Mỗi việc 1 thẻ</button></div>
+    </div>
+  </div>
+
+  <!-- ============== TRƯỚC / SAU ============== -->
+  <h2 class="sec">1. Hôm nay: bây giờ → sau khi sửa</h2>
+  <p class="sec">Dữ liệu giống nhau (bản demo). Chú ý số mảng màu, chữ IN HOA, viền và tiêu đề trang.</p>
+  <div class="row-phones">
+    <div><p class="cap">Bây giờ · đầu trang<small>câu chào 16px, 6 mảng màu khác nhau</small></p><img class="shot" src="shots/now-today-top.jpg" alt="Hôm nay hiện tại" /></div>
+    <div><p class="cap">Bây giờ · ma trận<small>4 ô 4 màu nền, nhãn IN HOA</small></p><img class="shot" src="shots/now-today-matrix.jpg" alt="Ma trận hiện tại" /></div>
+    <div class="vs">→</div>
+
+    <!-- ===== Màn 1: Hôm nay (danh sách) ===== -->
+    <div>
+      <p class="cap">Sau · Hôm nay (Danh sách)<small>tiêu đề to, 1 thẻ nổi bật, còn lại thẻ xám</small></p>
+      <div class="ph"><div class="island"></div><div class="scr">
+        <div class="hdr">
+          <div><h2 class="lt">Hôm nay</h2><div class="sub">Thứ Bảy, 12 tháng 12 · chào buổi chiều</div></div>
+          <div class="ring"><svg width="48" height="48"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--track)" stroke-width="5"/><circle cx="24" cy="24" r="20" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.7" stroke-dashoffset="104.7"/></svg><b class="num">1/6</b></div>
+        </div>
+
+        <div class="card" style="display:flex;gap:12px;align-items:flex-start">
+          <div class="ico"><i data-lucide="history"></i></div>
+          <div style="flex:1">
+            <div class="t-title" style="font-size:16px">Hôm qua còn 1 việc tiêu điểm</div>
+            <div class="fn">Đặt phòng khách sạn · Cá nhân</div>
+            <div style="display:flex;gap:4px;margin-top:10px"><button class="btn-tint press">Giữ lại hôm nay</button><button class="btn-text press">Bỏ</button></div>
+          </div>
+          <button class="x"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="hero">
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <div class="t-title">Tiêu điểm hôm nay</div><div class="fn num">0 / 3 xong</div>
+          </div>
+          <div class="bar8"><i style="width:4%"></i></div>
+          <div class="hrow"><div class="tick urg"></div><div style="flex:1"><div class="hname">Gửi báo cáo doanh thu tháng 9</div><div class="fn">Quá hạn từ hôm qua 17:00 · treo 9 ngày</div></div></div>
+          <div class="hrow"><div class="tick"></div><div style="flex:1"><div class="hname">Hoàn thiện slide trình bày</div><div class="fn">Bước tiếp: Vẽ biểu đồ · 1/3</div></div></div>
+          <button class="hero-btn press"><i data-lucide="plus"></i>Chọn thêm việc</button>
+        </div>
+
+        <div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 16px">
+          <div class="ico"><i data-lucide="cake"></i></div>
+          <div style="flex:1"><div style="font-size:16px">Sinh nhật mẹ · tròn 60 tuổi</div><div class="fn">Còn 3 ngày · Thứ Ba 15/12</div></div>
+          <button class="btn-text press" style="padding:0">+ Việc</button>
+        </div>
+
+        <div class="glabel">Tuần này<span class="rt num">đã xong 1 · 🔥 1 ngày liên tiếp</span></div>
+        <div class="card" style="padding:12px 10px">
+          <div class="week">
+            <div><div class="d">T2</div><div class="n num">7</div><div class="dot off"></div></div>
+            <div><div class="d">T3</div><div class="n num">8</div><div class="dot off"></div></div>
+            <div><div class="d">T4</div><div class="n num">9</div><div class="dot off"></div></div>
+            <div><div class="d">T5</div><div class="n num">10</div><div class="dot off"></div></div>
+            <div><div class="d">T6</div><div class="n num">11</div><div class="dot"></div></div>
+            <div><div class="d">T7</div><div class="n num today">12</div><div class="dot off"></div></div>
+            <div><div class="d">CN</div><div class="n num">13</div><div class="dot off"></div></div>
+          </div>
+        </div>
+
+        <div class="segc"><span class="pill"></span><button class="on">Danh sách</button><button>Ma trận</button><button>Theo giờ</button></div>
+
+        <div class="glabel"><span class="gdot" style="background:var(--work)"></span>Công việc<span class="rt">4 việc · 1 quá hạn</span></div>
+        <div class="list">
+          <div class="lrow"><div class="tick urg"></div><div class="main"><div class="hname">Gửi báo cáo doanh thu tháng 9 <span class="tag acc">🎯</span></div><div class="fn"><span class="red">Quá hạn · hôm qua 17:00</span> · Báo cáo Q4</div></div></div>
+          <div class="lrow"><div class="tick urg"></div><div class="main"><div class="hname">Họp team sprint planning</div><div class="fn">Gấp</div></div><div class="acc">09:30</div></div>
+          <div class="lrow"><div class="tick"></div><div class="main"><div class="hname">Hoàn thiện slide trình bày <span class="tag acc">🎯</span></div><div class="fn">Bước tiếp: Vẽ biểu đồ · 1/3</div></div><div class="acc">15:00</div></div>
+          <div class="lrow"><div class="tick urg"></div><div class="main"><div class="hname">Gọi anh Tuấn về hợp đồng</div><div class="fn">Gấp</div></div></div>
+        </div>
+
+        <div class="glabel"><span class="gdot" style="background:var(--life)"></span>Cá nhân<span class="rt">2 việc</span></div>
+        <div class="list">
+          <div class="lrow"><div class="tick"></div><div class="main"><div class="hname">Mua quà sinh nhật mẹ</div><div class="fn">Du lịch Đà Lạt</div></div><div class="acc">18:00</div></div>
+          <div class="lrow"><div class="tick done"><i data-lucide="check"></i></div><div class="main"><div class="hname" style="color:var(--text3);text-decoration:line-through">Đóng tiền điện</div></div></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab on"><i data-lucide="sun"></i>Hôm nay</div>
+        <div class="tab"><i data-lucide="calendar"></i>Lịch</div>
+        <div class="fab"><div class="pillb press"><span><i data-lucide="plus"></i></span><i class="sp"></i><span><i data-lucide="mic"></i></span></div></div>
+        <div class="tab"><i data-lucide="folder"></i>Dự án</div>
+        <div class="tab"><i data-lucide="settings"></i>Cài đặt</div>
+      </div><div class="homebar"></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">2. Ma trận và Chi tiết việc</h2>
+  <p class="sec">Ma trận: 4 ô cùng màu thẻ, chỉ icon nhỏ mang màu nghĩa (đỏ = Bắt tay ngay, màu nhấn = Làm luôn). Chi tiết: sheet bo 22px, dòng kiểu Cài đặt iPhone, 1 nút chính duy nhất.</p>
+  <div class="row-phones">
+    <!-- ===== Màn 2: Ma trận ===== -->
+    <div>
+      <p class="cap">Sau · Hôm nay (Ma trận)<small>thanh chọn xám, viên sáng trượt sang</small></p>
+      <div class="ph"><div class="island"></div><div class="scr">
+        <div class="hdr" style="margin-bottom:4px">
+          <div><h2 class="lt">Hôm nay</h2><div class="sub">Thứ Bảy, 12 tháng 12</div></div>
+        </div>
+        <div class="segc"><span class="pill" style="transform:translateX(100%)"></span><button>Danh sách</button><button class="on">Ma trận</button><button>Theo giờ</button></div>
+        <div class="axis"><span></span><span>Chưa gấp</span><span>Gấp</span></div>
+        <div class="mx">
+          <div class="side">Nặng</div>
+          <div class="q">
+            <div class="qh"><div class="ico grey"><i data-lucide="map"></i></div><div class="qn">Lên kế hoạch</div><div class="qc">1</div></div>
+            <div class="qs">chia nhỏ ra</div>
+            <div class="ar"><i style="background:var(--work)"></i>Công việc</div>
+            <div class="it"><div class="tick"></div><div><div class="nm">Hoàn thiện slide trình bày</div><div class="fn">15:00 · 🎯</div></div></div>
+          </div>
+          <div class="q">
+            <div class="qh"><div class="ico red"><i data-lucide="flame"></i></div><div class="qn">Bắt tay ngay</div><div class="qc">0</div></div>
+            <div class="qs">nặng + gấp</div>
+            <div class="empty">Kéo việc vào đây</div>
+          </div>
+          <div class="side">Nhẹ</div>
+          <div class="q">
+            <div class="qh"><div class="ico grey"><i data-lucide="coffee"></i></div><div class="qn">Lúc rảnh</div><div class="qc">1</div></div>
+            <div class="qs">nhẹ, chưa gấp</div>
+            <div class="ar"><i style="background:var(--life)"></i>Cá nhân</div>
+            <div class="it"><div class="tick"></div><div><div class="nm">Mua quà sinh nhật mẹ</div></div></div>
+          </div>
+          <div class="q">
+            <div class="qh"><div class="ico"><i data-lucide="zap"></i></div><div class="qn">Làm luôn</div><div class="qc">3</div></div>
+            <div class="qs">nhẹ + gấp</div>
+            <div class="ar"><i style="background:var(--work)"></i>Công việc</div>
+            <div class="it"><div class="tick urg"></div><div><div class="nm">Gửi báo cáo doanh thu tháng 9</div><div class="fn red">Quá hạn · hôm qua</div></div></div>
+            <div class="it"><div class="tick urg"></div><div><div class="nm">Họp team sprint planning</div><div class="fn">09:30</div></div></div>
+            <div class="it"><div class="tick urg"></div><div><div class="nm">Gọi anh Tuấn về hợp đồng</div></div></div>
+          </div>
+        </div>
+        <div class="glabel" style="margin-top:22px">Đã xong hôm nay · 1</div>
+      </div>
+      <div class="tabbar">
+        <div class="tab on"><i data-lucide="sun"></i>Hôm nay</div>
+        <div class="tab"><i data-lucide="calendar"></i>Lịch</div>
+        <div class="fab"><div class="pillb"><span><i data-lucide="plus"></i></span><i class="sp"></i><span><i data-lucide="mic"></i></span></div></div>
+        <div class="tab"><i data-lucide="folder"></i>Dự án</div>
+        <div class="tab"><i data-lucide="settings"></i>Cài đặt</div>
+      </div><div class="homebar"></div></div>
+    </div>
+
+    <!-- ===== Màn 3: Chi tiết việc ===== -->
+    <div>
+      <p class="cap">Sau · Chi tiết việc<small>sheet bo 22px, nhóm dòng có ›, nút chính 50px</small></p>
+      <div class="ph"><div class="island"></div><div class="scr" style="filter:saturate(.8)">
+        <div class="hdr"><div><h2 class="lt">Hôm nay</h2><div class="sub">Thứ Bảy, 12 tháng 12</div></div></div>
+        <div class="hero" style="height:200px"></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="shdr"><span class="btn-text" style="padding:0;line-height:35px">Đóng</span><span class="c">Chi tiết</span><span class="icb"><i data-lucide="ellipsis"></i></span></div>
+        <div class="t3">Hoàn thiện slide trình bày</div>
+        <div class="chips">
+          <button class="chipx on">🎯 Tiêu điểm</button>
+          <button class="chipx">🔥 Gấp</button>
+          <button class="chipx">🏋️ Việc nặng</button>
+        </div>
+        <div class="list" style="margin-bottom:18px">
+          <div class="kv"><div class="ico"><i data-lucide="calendar-clock"></i></div><div class="k">Hạn</div><div class="v num">Hôm nay 15:00</div><i data-lucide="chevron-right" class="chev"></i></div>
+          <div class="kv"><div class="ico" style="background:color-mix(in srgb,var(--work) 16%,transparent);color:var(--work)"><i data-lucide="briefcase-business"></i></div><div class="k">Khu vực</div><div class="v">Công việc · Báo cáo Q4</div><i data-lucide="chevron-right" class="chev"></i></div>
+          <div class="kv"><div class="ico grey"><i data-lucide="clock"></i></div><div class="k">Làm lúc</div><div class="v">Chưa xếp</div><i data-lucide="chevron-right" class="chev"></i></div>
+        </div>
+        <div class="glabel" style="margin-top:0">Các bước<span class="rt num">1 / 3</span></div>
+        <div class="list" style="margin-bottom:6px">
+          <div class="lrow"><div class="tick done"><i data-lucide="check"></i></div><div class="main"><div class="hname" style="color:var(--text3);text-decoration:line-through">Gom số liệu</div></div></div>
+          <div class="lrow"><div class="tick"></div><div class="main"><div class="hname">Vẽ biểu đồ <span class="tag acc">Bước tiếp</span></div></div></div>
+          <div class="lrow"><div class="tick"></div><div class="main"><div class="hname">Viết kết luận</div></div></div>
+        </div>
+        <button class="btn-text press" style="padding:0 4px;margin-bottom:12px">+ Thêm bước</button>
+        <div class="glabel" style="margin-top:0">Ghi chú</div>
+        <div class="notes">Thêm ghi chú…</div>
+        <button class="btn-main press">Đánh dấu xong</button>
+        <button class="btn-red press">Xoá việc</button>
+      </div>
+      <div class="homebar" style="z-index:9"></div></div>
+    </div>
+  </div>
+
+  <!-- ============== BẢNG LỖI ============== -->
+  <h2 class="sec">3. Những chỗ app chưa đúng guideline</h2>
+  <p class="sec">Xếp theo mức ảnh hưởng tới cảm giác "xịn, gọn". Cột cuối là cách sửa trong mockup bên trên.</p>
+  <table class="issues">
+    <tr><th>#</th><th>Guideline nói</th><th>App bây giờ</th><th>Cách sửa</th><th>Mức</th></tr>
+    <tr><td>1</td><td><b>Một màu nhấn</b>, màn nào cũng chỉ 1–2 chỗ màu nhấn; mỗi bản 3 màu (2 nền + 1 nhấn). Màu khác chỉ để báo nghĩa.</td><td>Bản sáng có 2 màu nhấn (nút <b>nâu</b> + tab/tiến độ <b>teal</b>). Riêng màn Hôm nay có ~8 màu: banner vàng, thẻ hỏi lại be, thẻ tiêu điểm xanh nhạt, ma trận 4 nền (xanh, hồng, vàng, be), chữ khu vực xanh dương + xanh lá, cam, đỏ rượu, vàng đồng "Treo".</td><td>Bỏ nâu, <b>teal là màu nhấn duy nhất</b> (hoặc đổi sang bảng B/C). Banner, thẻ hỏi lại, 4 ô ma trận dùng chung màu thẻ xám ngà. Màu nghĩa chỉ còn ở chấm/icon nhỏ: cam = gấp, đỏ = quá hạn.</td><td><span class="lv hi">Lớn</span></td></tr>
+    <tr><td>2</td><td><b>Thẻ nổi bật nhất</b> dùng màu đối nghịch với nền (nền sáng → thẻ đậm).</td><td>Thẻ Tiêu điểm nền teal rất nhạt, gần giống các thẻ khác → không nổi hơn banner vàng.</td><td>Tiêu điểm = thẻ teal đậm chữ trắng, nút "Chọn thêm việc" trắng chữ teal. Đây là thẻ duy nhất có màu đậm.</td><td><span class="lv hi">Lớn</span></td></tr>
+    <tr><td>3</td><td><b>Tiêu đề trang 30–34px</b> đậm, dòng phụ 15px màu 60% bên dưới.</td><td>Hôm nay chỉ có câu chào 16px + nhãn ngày IN HOA 12px; các trang khác tiêu đề 22px nét mảnh.</td><td>"Hôm nay" 32px + "Thứ Bảy, 12 tháng 12 · chào buổi chiều" 15px. Vòng tiến độ thu nhỏ sang góc phải. Áp cho mọi trang (Lịch, Dự án, Cài đặt).</td><td><span class="lv hi">Lớn</span></td></tr>
+    <tr><td>4</td><td><b>Không viết IN HOA cả câu.</b></td><td>Lớp <code>label</code> viết hoa + giãn chữ: "THỨ BẢY, 12/12", "CHƯA GẤP / GẤP →", "NẶNG / NHẸ", nhãn nhóm ở Lịch, Chi tiết… (~24 chỗ).</td><td>Nhãn nhóm 13px, viết hoa chữ đầu, màu 60%, nằm ngoài thẻ ("Công việc", "Tuần này", "Các bước").</td><td><span class="lv hi">Lớn</span></td></tr>
+    <tr><td>5</td><td><b>Thẻ không viền, không bóng</b>; phân lớp bằng nền sáng/tối hơn 1 bậc (nền → thẻ → ô trong thẻ).</td><td>Viền <code>border-rule</code> ở khoảng 60 chỗ: dòng việc kẻ liền, chip, nút phụ, thẻ, sheet.</td><td>Bỏ viền; nền trang ngà, thẻ ngà đậm hơn 1 bậc, ô trong thẻ đậm hơn nữa. Dòng việc nằm trong thẻ nhóm, kẻ mảnh 0.5px lùi vào sau vòng tích.</td><td><span class="lv md">Vừa</span></td></tr>
+    <tr><td>6</td><td><b>Thanh chọn</b> (Danh sách | Ma trận | Theo giờ): rãnh xám, ô chọn là viên sáng hơn trượt sang, <b>không dùng màu nhấn</b>, các ô rộng bằng nhau.</td><td>3 nút viền rời nhau, ô đang chọn tô đặc nâu (sáng) / teal (tối) → trông như nút bấm chính.</td><td>Thanh chọn kiểu iOS, cao 36px, viên trắng trượt. Dùng chung cho Danh sách/Ma trận, Lịch (tháng), Dự án.</td><td><span class="lv md">Vừa</span></td></tr>
+    <tr><td>7</td><td><b>Mỗi màn chỉ 1 nút đặc</b>; còn lại là nút nhạt (nền nhấn 16%) hoặc nút chữ.</td><td>Hôm nay có 3 nút đặc cùng lúc: nút + giữa thanh, nút "Giữ" (nâu), ô "Ma trận" đang chọn.</td><td>Chỉ nút [+ | 🎤] giữa thanh tab là đặc. "Giữ lại" = nút nhạt, "Bỏ" = nút chữ. Trong Chi tiết: 1 nút chính "Đánh dấu xong" cao 50px.</td><td><span class="lv md">Vừa</span></td></tr>
+    <tr><td>8</td><td><b>Thanh tab</b>: nút giữa nổi cao hơn thanh, màu nhấn, ~56px; tab đang chọn = icon + chữ màu nhấn; nền thẻ, không viền.</td><td>Nút giữa nâu 54px góc vuông bo 14; tab chọn có gạch teal phía trên; thanh có viền trên.</td><td>Giữ nút đôi [+ | 🎤] (bạn đã chọn) nhưng thành viên thuốc tròn 56px màu nhấn, nổi lên; bỏ gạch, tô icon + chữ; nền mờ kính.</td><td><span class="lv md">Vừa</span></td></tr>
+    <tr><td>9</td><td><b>Bo góc theo cấp</b>: thẻ 14 → ô trong 10–12 → icon 7; chip và nút "pill" tròn hẳn; sheet 22px góc trên.</td><td>Chip, nút phụ bo 10px có viền; sheet bo 16px có viền.</td><td>Chip tròn hẳn (cao 32, vùng bấm vẫn ≥44); sheet 22px không viền, có thanh kéo; icon vuông 29px bo 7.</td><td><span class="lv lo">Nhỏ</span></td></tr>
+    <tr><td>10</td><td><b>Mẫu dòng danh sách</b>: icon vuông màu + tiêu đề + 1 dòng phụ + phụ kiện bên phải (giờ, ›).</td><td>Dòng phụ chứa nhiều nhãn màu cạnh nhau (khu vực + quá hạn + treo + project); giờ nằm trong dòng phụ.</td><td>Dòng phụ gộp thành 1 câu 13px ("Quá hạn · hôm qua 17:00 · Báo cáo Q4"), giờ sang phải. Khu vực đã có ở nhãn nhóm nên không lặp ở từng dòng.</td><td><span class="lv md">Vừa</span></td></tr>
+    <tr><td>11</td><td><b>Thang chữ</b> iOS: thân 16–17, nút/thanh chọn 15, dòng phụ 13, nhãn 12. Chỉ 2 độ đậm 400/600 (500 cho nhãn nhỏ).</td><td>Thang 12/14/16/18/22/28: nút và dòng phụ 14px; <code>font-medium</code> (500) dùng ở 46 chỗ.</td><td>Nút 15, dòng phụ 13 (không nhỏ hơn, bạn không thích chữ nhỏ), tên việc 16, tiêu đề thẻ 17/600, tiêu đề trang 32.</td><td><span class="lv lo">Nhỏ</span></td></tr>
+    <tr><td>12</td><td><b>Lề trang 16px</b>, cách giữa các thẻ 12px, đệm trong thẻ 16px.</td><td>Lề 20px (<code>px-5</code>), khoảng cách không đều.</td><td>Lề 16, thẻ cách 12, đệm 16.</td><td><span class="lv lo">Nhỏ</span></td></tr>
+    <tr><td>13</td><td><b>Font hệ thống</b> (Inter cũng được).</td><td>Tiêu đề dùng Fraunces (serif), đã chốt từ 10/2026.</td><td>Không bắt buộc đổi. Nút "Chữ tiêu đề" ở trên để bạn so: Fraunces giữ nét riêng, Inter giống app iPhone hơn.</td><td><span class="lv lo">Tuỳ bạn</span></td></tr>
+    <tr><td>14</td><td><b>Tôn trọng "Giảm chuyển động"</b> (<code>prefers-reduced-motion</code>); bấm vào thu nhỏ nhẹ .97 trong 0.14s.</td><td>Chưa có chỗ nào xử lý "Giảm chuyển động". Nút có thu nhỏ, thẻ và dòng việc thì chưa.</td><td>Tắt hiệu ứng trượt/kéo khi máy bật Giảm chuyển động; thêm thu nhỏ .985 cho thẻ.</td><td><span class="lv lo">Nhỏ</span></td></tr>
+    <tr><td>15</td><td><b>Không chỉ dùng màu</b> để báo thông tin.</td><td>Vòng tích viền cam = gấp: chỉ có màu, không có chữ.</td><td>Dòng phụ ghi thêm "Gấp" (hoặc icon 🔥 nhỏ).</td><td><span class="lv lo">Nhỏ</span></td></tr>
+  </table>
+
+  <h2 class="sec">4. Những chỗ app đã đúng</h2>
+  <ul class="ok">
+    <li>Vùng bấm ≥ 44px (sửa theo audit 24/10), chừa vùng an toàn iPhone (<code>viewport-fit=cover</code>, <code>safe-area-inset</code>).</li>
+    <li>Icon Lucide nét mảnh cùng một bộ; số dùng <code>tabular-nums</code>.</li>
+    <li>Thanh tab 5 mục, nút giữa là hành động chính; sheet trượt lên, vuốt xuống để đóng.</li>
+    <li>"Hỏi nhẹ, cho từ chối": thẻ hỏi lại việc hôm qua có Giữ / Bỏ; xoá có Hoàn tác thay vì hỏi.</li>
+    <li>Nói bằng lời thường: "Còn 5 việc", "Xong cả 3 rồi 🎉", "Treo 9 ngày", ngày dạng "Hôm qua 17:00".</li>
+    <li>Không còn chữ dưới 12px.</li>
+    <li>Bản sáng/tối đổi bằng biến CSS → đổi bảng màu chỉ cần sửa một chỗ (<code>src/index.css</code>).</li>
+  </ul>
+</div>
+
+<script>
+  lucide.createIcons();
+  document.querySelectorAll('.seg-m').forEach((g) => {
+    g.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      g.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      document.body.dataset[g.dataset.set] = b.dataset.v;
+    });
+  });
+  // Thanh chọn trong điện thoại: viên trượt khi bấm
+  document.querySelectorAll('.segc').forEach((s) => {
+    s.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const bs = [...s.querySelectorAll('button')]; const i = bs.indexOf(b);
+      bs.forEach((x) => x.classList.toggle('on', x === b));
+      s.querySelector('.pill').style.transform = `translateX(${i * 100}%)`;
+    });
+  });
+</script>
+</body>
+</html>

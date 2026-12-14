@@ -1,23 +1,26 @@
 import type { ReactNode } from 'react'
-import { cn } from '../lib/tasks'
 
-/** Nhãn nhỏ viết hoa phía trên + tiêu đề serif. `greet` = cỡ chữ nhỏ dùng cho câu chào ở Hôm nay. */
+/**
+ * Đầu trang kiểu iPhone (guideline): tiêu đề to 32px + dòng phụ 15px màu phụ bên dưới.
+ * `label` = dòng nhỏ phía trên (nút quay lại, vd. "‹ Dự án").
+ */
 export function PageHeader({
   label,
   title,
+  sub,
   right,
-  greet,
 }: {
   label?: ReactNode
   title: ReactNode
+  sub?: ReactNode
   right?: ReactNode
-  greet?: boolean
 }) {
   return (
-    <header className="pt-safe flex items-start justify-between gap-3 px-5 pb-3">
+    <header className="pt-safe flex items-end justify-between gap-3 px-4 pb-4">
       <div className="min-w-0">
-        {label && <div className="label">{label}</div>}
-        <h1 className={cn('mt-0.5 font-serif leading-tight font-normal', greet ? 'text-base font-medium' : 'text-xl')}>{title}</h1>
+        {label && <div className="mb-1 text-btn text-cap">{label}</div>}
+        <h1 className="font-serif text-3xl font-semibold tracking-[-0.02em]">{title}</h1>
+        {sub && <div className="mt-1 text-btn text-cap">{sub}</div>}
       </div>
       {right && <div className="flex shrink-0 items-center gap-1">{right}</div>}
     </header>

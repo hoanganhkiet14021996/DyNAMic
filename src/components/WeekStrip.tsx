@@ -1,20 +1,22 @@
 import { cn } from '../lib/tasks'
 import type { WeekDay } from '../lib/insights'
 
-/** Dải tuần mini: chấm đầy = hôm đó đã xong ít nhất một việc. */
+/** Thẻ tuần: thứ + ngày; hôm nay = vòng đặc màu nhấn; chấm nhỏ dưới ngày đã xong ít nhất một việc. */
 export function WeekStrip({ days }: { days: WeekDay[] }) {
   return (
-    <div className="grid grid-cols-7 px-5 pb-4" role="img" aria-label="Tuần này">
+    <div className="card mx-4 grid grid-cols-7 px-1.5 py-2.5" role="img" aria-label="Tuần này">
       {days.map((d) => (
-        <div key={d.label} className="flex flex-col items-center gap-1.5">
-          <span className={cn('text-xs font-medium', d.isToday ? 'text-teal' : 'text-cap')}>{d.label}</span>
+        <div key={d.label} className="flex flex-col items-center">
+          <span className="text-xs font-medium text-cap">{d.label}</span>
           <span
             className={cn(
-              'size-3 rounded-full border-[1.5px]',
-              d.done > 0 ? 'border-teal bg-teal' : d.isFuture ? 'border-rule2 border-dashed' : 'border-rule2',
-              d.isToday && d.done === 0 && 'border-teal',
+              'num mt-1 flex size-8 items-center justify-center rounded-full text-btn',
+              d.isToday ? 'bg-teal font-semibold text-on-teal' : d.isFuture ? 'text-cap' : 'text-ink',
             )}
-          />
+          >
+            {d.date.getDate()}
+          </span>
+          <span className={cn('mt-1 size-[5px] rounded-full', d.done > 0 ? 'bg-teal' : 'bg-transparent')} />
         </div>
       ))}
     </div>

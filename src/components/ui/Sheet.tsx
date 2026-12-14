@@ -23,11 +23,11 @@ export function Sheet({
         <Drawer.Content
           aria-describedby={undefined}
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-2xl border border-b-0 border-rule2 bg-canvas outline-none',
+            'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[22px] bg-canvas outline-none',
             className,
           )}
         >
-          <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-rule2" />
+          <div className="mx-auto mt-2.5 h-[5px] w-9 shrink-0 rounded-full bg-cap/40" />
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
           <div className="overflow-y-auto px-[18px] pt-4 pb-[max(env(safe-area-inset-bottom),1.25rem)]">{children}</div>
         </Drawer.Content>

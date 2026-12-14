@@ -73,50 +73,50 @@ export function TodayPage() {
   const groups = groupByArea(sorted, areas, projects)
   const empty = sum.total - sum.done === 0
 
+  const date = format(now, 'EEEE, d MMMM', { locale: vi })
   const header = (
     <>
       <PageHeader
-        greet
-        label={format(now, 'EEEE, dd/MM', { locale: vi })}
-        title={
+        title="Hôm nay"
+        sub={
           <>
-            Chào <span className="hl">{phrase}</span>
+            {date.charAt(0).toUpperCase() + date.slice(1)} · chào <span className="hl">{phrase}</span>
             {name ? `, ${name}` : ''}
           </>
         }
-      />
-      {!isLoading && (
-        <div className="flex items-center gap-4 px-5 pb-4">
-          {sum.total > 0 && (
-            <ProgressRing value={(sum.done / sum.total) * 100}>
-              {sum.done}/{sum.total}
+        right={
+          !isLoading &&
+          sum.total > 0 && (
+            <ProgressRing value={(sum.done / sum.total) * 100} size={52}>
+              <span className="font-sans text-fn font-semibold">
+                {sum.done}/{sum.total}
+              </span>
             </ProgressRing>
-          )}
-          <div className="min-w-0">
-            <div className="font-serif text-xl leading-tight">
-              {sum.total === 0 ? 'Một ngày thong thả' : empty ? 'Xong hết rồi' : `Còn ${sum.total - sum.done} việc`}
-            </div>
-            <div className="mt-0.5 text-sm text-cap">
-              {sum.total > 0 && `Đã xong ${sum.done} · `}
-              {streak > 0 ? <span className="font-semibold text-teal">🔥 {streak} ngày liên tiếp</span> : 'Hoàn thành một việc để bắt đầu chuỗi'}
-            </div>
-          </div>
-        </div>
-      )}
-      <EventBanner className="px-5 pb-3" />
+          )
+        }
+      />
+      <EventBanner className="px-4 pb-3" />
     </>
   )
 
   const tabs: [View, string][] = [
-    ['list', '☰ Danh sách'],
-    ['matrix', '▦ Ma trận'],
-    ...(wide ? [] : ([['time', '🕑 Theo giờ']] as [View, string][])),
+    ['list', 'Danh sách'],
+    ['matrix', 'Ma trận'],
+    ...(wide ? [] : ([['time', 'Theo giờ']] as [View, string][])),
   ]
+  const tabIndex = Math.max(0, tabs.findIndex(([v]) => v === view))
 
   const body = isLoading ? null : (
     <>
       <FocusSection roots={roots} childrenOf={children} now={now} />
 
+      <div className="label flex items-baseline justify-between px-5 pt-3 pb-1.5">
+        <span>{sum.total === 0 ? 'Một ngày thong thả' : empty ? 'Xong hết rồi' : `Còn ${sum.total - sum.done} việc hôm nay`}</span>
+        <span>
+          {sum.total > 0 && `đã xong ${sum.done} · `}
+          {streak > 0 ? <span className="font-semibold text-teal">🔥 {streak} ngày liên tiếp</span> : 'xong 1 việc để bắt đầu chuỗi'}
+        </span>
+      </div>
       <WeekStrip days={week} />
 
       {nudges.length > 0 && (
@@ -135,21 +135,26 @@ export function TodayPage() {
       )}
 
       {(rest.length > 0 || !wide) && (
-        <div className="flex gap-1.5 px-4 pt-3" role="tablist" aria-label="Cách xem">
-          {tabs.map(([v, label]) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-medium',
-                view === v ? 'border-teal bg-teal font-semibold text-on-teal' : 'border-rule2 text-body',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="px-4 pt-3">
+          {/* Thanh chọn kiểu iPhone: rãnh xám, viên sáng trượt sang ô đang chọn, không dùng màu nhấn */}
+          <div className="relative flex h-11 rounded-[10px] bg-[rgb(118_118_128/0.16)] p-0.5 dark:bg-[rgb(0_0_0/0.22)]" role="tablist" aria-label="Cách xem">
+            <span
+              aria-hidden
+              className="absolute inset-y-0.5 left-0.5 rounded-[8px] bg-canvas shadow-[0_2px_6px_rgb(0_0_0/0.12)] transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)] dark:bg-alt2"
+              style={{ width: `calc((100% - 4px) / ${tabs.length})`, transform: `translateX(${tabIndex * 100}%)` }}
+            />
+            {tabs.map(([v, label]) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={cn('relative flex-1 text-btn', view === v ? 'font-semibold text-ink' : 'text-cap')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -171,9 +176,8 @@ export function TodayPage() {
               <h2 className="px-5 pt-5 pb-2 font-normal">
                 <AreaHeading
                   group={g}
-                  size="lg"
                   right={
-                    <span className={cn('shrink-0 text-sm', late ? 'font-semibold text-oxblood' : 'text-cap')}>
+                    <span className={cn('shrink-0 text-fn', late ? 'font-semibold text-oxblood' : 'text-cap')}>
                       {late ? `${late} quá hạn` : `${g.tasks.length} việc`}
                     </span>
                   }

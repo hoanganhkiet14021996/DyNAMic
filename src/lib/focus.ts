@@ -31,6 +31,27 @@ export function carryOver(roots: Task[], now: Date) {
 /** Số ngày treo (từ lúc tạo) */
 export const ageDays = (t: Pick<Task, 'created_at'>, now: Date) => differenceInCalendarDays(now, new Date(t.created_at))
 
+/**
+ * Mức "treo lâu" theo tuần kể từ ngày tạo (chỉ việc chưa xong):
+ * 0 = tuần đầu (bình thường) · 1 = tuần 2 (đỏ nhạt) · 2 = tuần 3 (đỏ vừa) · 3 = từ tuần 4 (đỏ đậm).
+ */
+export type StaleLevel = 0 | 1 | 2 | 3
+export function staleLevel(t: Pick<Task, 'created_at' | 'status'>, now = new Date()): StaleLevel {
+  if (t.status === 'done') return 0
+  const weeks = Math.floor(ageDays(t, now) / 7)
+  return Math.min(3, Math.max(0, weeks)) as StaleLevel
+}
+/** Nền dòng việc và viền vòng tích theo mức treo (dùng biến --stale, có bản tối). */
+const STALE_BG = [0, 7, 13, 21]
+const STALE_RING = [0, 55, 80, 100]
+export const staleBg = (lv: StaleLevel) =>
+  lv ? { background: `color-mix(in srgb, var(--stale) ${STALE_BG[lv]}%, transparent)` } : undefined
+export const staleRing = (lv: StaleLevel) => (lv ? `color-mix(in srgb, var(--stale) ${STALE_RING[lv]}%, var(--ring))` : undefined)
+export const staleText = (t: Pick<Task, 'created_at'>, now = new Date()) => {
+  const w = Math.floor(ageDays(t, now) / 7)
+  return `Treo ${w} tuần`
+}
+
 /** Bước kế tiếp = subtask đầu tiên chưa xong */
 export const nextStep = (subtasks: Task[]) => subtasks.find((s) => s.status !== 'done') ?? null
 

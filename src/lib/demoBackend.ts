@@ -80,7 +80,7 @@ addTask({ title: 'Mua quà sinh nhật mẹ', area_id: 'a2', due_at: at(0), all_
 addTask({ title: 'Đặt vé máy bay', area_id: 'a2', project_id: 'p2', due_at: at(2, 20) })
 addTask({ title: 'Đặt phòng khách sạn', area_id: 'a2', project_id: 'p2', due_at: at(3), all_day: true, progress: 40, focus_on: dk(-1) })
 addTask({ title: 'Ý tưởng: học tiếng Nhật', created_at: at(-21) })
-addTask({ title: 'Gọi anh Tuấn về hợp đồng', area_id: 'a1', is_urgent: true, due_at: at(0), all_day: true })
+addTask({ title: 'Gọi anh Tuấn về hợp đồng', area_id: 'a1', is_urgent: true, due_at: at(0), all_day: true, created_at: at(-16) })
 addTask({ title: 'Đóng tiền điện', area_id: 'a2', is_urgent: true, created_at: at(-12) })
 addTask({ title: 'Review code PR #42', area_id: 'a1', status: 'done', completed_at: at(0, 8) })
 

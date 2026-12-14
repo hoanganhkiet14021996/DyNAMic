@@ -10,13 +10,14 @@
  */
 :root {
   --canvas: #fbf6e9;
-  --alt: #f4eedd;
+  --alt: #f2ead7; /* thẻ (nền sậm hơn trang 1 bậc) */
+  --alt2: #e7dcc2; /* ô bên trong thẻ */
   --ink: #26251e;
   --body: #4a483f;
   --cap: #6b685e;
   --rule: #e7dfcb;
   --rule2: #d6cbb2;
-  --brand: #4a2c0a; /* nút +, nút Thêm, chip đang chọn */
+  --brand: #0c4243; /* màu nhấn duy nhất (guideline): nút chính, nút +, ô đang chọn */
   --on-brand: #fffdf8;
   --ring: #a8957f; /* viền ô tròn chưa hoàn thành, ưu tiên thấp */
   --amber: #8a5a00;
@@ -33,6 +34,7 @@
   --gs-bg: #fffdf8;
   --gs-fg: #0c4243;
   --oxblood: #5e0831; /* quá hạn, ưu tiên cao */
+  --stale: #d22d2d; /* việc treo lâu: đỏ dần theo tuần */
   --forest: #0c3b1a; /* xong */
   --hl: #e8bd3a;
   --hl-alpha: 70%;
@@ -48,7 +50,8 @@
 
 .dark {
   --canvas: #0f4a4d;
-  --alt: #135356;
+  --alt: #165a5d;
+  --alt2: #1f6a6d;
   --ink: #ffffff;
   --body: #ffffff;
   --cap: #a8d9d3;
@@ -71,6 +74,7 @@
   --gs-bg: #0f4a4d;
   --gs-fg: #e6fffb;
   --oxblood: #ff9bb7;
+  --stale: #ff6b6b;
   --forest: #6ee7a8;
   --hl: #ffc934;
   --hl-alpha: 38%;
@@ -89,6 +93,12 @@
   --font-serif: 'Fraunces Variable', Georgia, serif;
 
   /* Thang chữ chung: 12 nhãn · 14 phụ/nút · 16 tên việc · 18 số lớn · 22 tiêu đề · 28 */
+  --text-fn: 13px; /* dòng phụ, nhãn nhóm */
+  --text-fn--line-height: 1.38;
+  --text-btn: 15px; /* nút, thanh chọn */
+  --text-btn--line-height: 1.3;
+  --text-3xl: 32px; /* tiêu đề trang */
+  --text-3xl--line-height: 1.15;
   --text-xl: 22px;
   --text-xl--line-height: 1.3;
   --text-2xl: 28px;
@@ -96,6 +106,8 @@
 
   --color-canvas: var(--canvas);
   --color-alt: var(--alt);
+  --color-alt2: var(--alt2);
+  --color-tint: color-mix(in srgb, var(--teal) 15%, transparent);
   --color-ink: var(--ink);
   --color-body: var(--body);
   --color-cap: var(--cap);
@@ -113,11 +125,12 @@
   --color-focus: var(--focus-bg);
   --color-hl-row: color-mix(in srgb, var(--teal) 9%, var(--canvas));
   /* 4 ô ma trận Hôm nay */
-  --color-q-now: color-mix(in srgb, var(--oxblood) 11%, var(--canvas));
-  --color-q-quick: color-mix(in srgb, var(--amber) 13%, var(--canvas));
-  --color-q-plan: color-mix(in srgb, var(--teal) 11%, var(--canvas));
+  --color-q-now: var(--alt);
+  --color-q-quick: var(--alt);
+  --color-q-plan: var(--alt);
   --color-q-free: var(--alt);
   --color-oxblood: var(--oxblood);
+  --color-stale: var(--stale);
   --color-forest: var(--forest);
   --color-rt: var(--rt);
   --color-ev: var(--ev);
@@ -142,6 +155,28 @@ body {
   textarea {
     font: inherit;
   }
+}
+
+/* Máy bật "Giảm chuyển động": gần như tắt hiệu ứng */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Dòng việc trong thẻ nhóm: kẻ mảnh, lùi vào sau vòng tích (kiểu danh sách iPhone) */
+.rows > :not(:first-child) .row-sep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  border-top: 0.5px solid var(--rule2);
+  pointer-events: none;
 }
 
 /* Vùng an toàn cho iPhone có tai thỏ / thanh home */
@@ -174,23 +209,31 @@ body {
 }
 
 @utility input {
-  @apply w-full rounded-[10px] border border-rule2 bg-canvas px-3 py-2.5 text-base text-ink outline-none placeholder:text-cap focus:border-brand;
+  @apply w-full rounded-[12px] border border-transparent bg-alt px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-cap focus:border-brand;
 }
 /* iPhone tự điền tên/PIN đã lưu: giữ đúng màu của giao diện thay vì nền vàng/xanh mặc định */
 .input:-webkit-autofill {
   -webkit-text-fill-color: var(--ink);
-  box-shadow: 0 0 0 1000px var(--canvas) inset;
+  box-shadow: 0 0 0 1000px var(--alt) inset;
   caret-color: var(--ink);
 }
 
+/* Nút (guideline): 1 nút đặc mỗi màn; còn lại là nút nhạt (tint), nút xám (outline) hoặc nút chữ. */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold transition-transform active:scale-[0.97] disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[12px] px-4 text-btn font-semibold transition-transform duration-150 ease-[cubic-bezier(.32,.72,0,1)] active:scale-[0.97] disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-brand text-on-brand;
 }
+@utility btn-tint {
+  @apply btn bg-tint text-teal;
+}
 @utility btn-outline {
-  @apply btn border border-rule2 text-ink;
+  @apply btn bg-alt text-ink;
+}
+/* Thẻ: không viền, không bóng; nền sậm hơn trang 1 bậc */
+@utility card {
+  @apply rounded-[14px] bg-alt;
 }
 @utility btn-ghost {
   @apply btn text-body;
@@ -199,10 +242,11 @@ body {
   @apply btn text-oxblood;
 }
 @utility chip {
-  @apply inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-rule2 px-3.5 py-2 text-sm font-medium text-ink transition-colors;
+  @apply inline-flex min-h-11 items-center gap-1.5 rounded-full bg-alt px-4 py-2 text-sm text-ink transition-colors;
 }
+/* Nhãn nhóm: 13px, viết hoa chữ đầu (không IN HOA cả câu), màu phụ */
 @utility label {
-  @apply text-xs font-semibold tracking-[0.08em] text-cap uppercase;
+  @apply text-fn font-medium text-cap;
 }
 
 /* Nút "Hoàn tác" của toast theo màu thương hiệu thay vì đen mặc định */

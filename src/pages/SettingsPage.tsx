@@ -54,7 +54,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader label="Tuỳ chỉnh" title="Cài đặt" />
+      <PageHeader title="Cài đặt" />
 
       <Card title="Giao diện">
         <div className="flex flex-wrap gap-2">

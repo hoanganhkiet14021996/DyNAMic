@@ -14,9 +14,9 @@ export function InboxPage() {
   return (
     <>
       <PageHeader label={<BackToProjects />} title="Inbox" />
-      <p className="px-5 pb-2 text-sm text-cap">Việc chưa phân loại: ghi nhanh trước, sắp xếp sau.</p>
+      <p className="px-5 pb-2 text-sm text-cap">Việc chưa phân loại. Bấm 💼 hoặc 🏠 để chuyển vào Công việc / Cá nhân.</p>
       {inbox.length ? (
-        <SortableTaskRows tasks={inbox} childrenOf={children} showDue />
+        <SortableTaskRows tasks={inbox} childrenOf={children} showDue triage />
       ) : (
         <EmptyState title="Inbox trống">Mọi việc đều đã có chỗ của nó.</EmptyState>
       )}

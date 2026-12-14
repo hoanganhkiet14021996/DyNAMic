@@ -1,8 +1,11 @@
+import { BriefcaseBusiness, House } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { useAreas, useProjects } from '../lib/api'
+import { toast } from 'sonner'
+import { areaColor, areaKind, areaLike } from '../lib/groups'
+import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
-import { isFocusToday } from '../lib/focus'
+import { isFocusToday, staleBg, staleLevel, staleText } from '../lib/focus'
 import { dragging, isPlannedToday, planRange, setPlanHover } from '../lib/plan'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
@@ -25,6 +28,7 @@ export function TaskRow({
   dense = false,
   handle,
   plannable = false,
+  triage = false,
 }: {
   task: Task
   subtasks: Task[]
@@ -32,8 +36,11 @@ export function TaskRow({
   dense?: boolean
   handle?: ReactNode
   plannable?: boolean
+  /** Inbox: 2 nút phân loại nhanh 💼 Công việc / 🏠 Cá nhân */
+  triage?: boolean
 }) {
   const highlight = isFocusToday(task) && task.status !== 'done'
+  const stale = staleLevel(task)
   const open = useOpenTask()
   const actions = useTaskActions()
   const { data: projects } = useProjects()
@@ -76,7 +83,7 @@ export function TaskRow({
       )}
     >
       {dense ? (
-        <div className={cn('flex min-h-11 items-center gap-3 border-t border-rule py-2 pl-5', handle ? 'pr-0' : 'pr-5')}>
+        <div className={cn('row-sep relative flex min-h-11 items-center gap-3 py-2 pl-4', handle ? 'pr-0' : 'pr-4')} style={staleBg(stale)}>
           <PenCheck task={task} size={20} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
           <div className={cn('min-w-0 flex-1 truncate text-base', done && 'text-cap line-through')}>{task.title}</div>
           {timed && !showDue && (
@@ -112,24 +119,24 @@ export function TaskRow({
               : undefined
           }
           className={cn(
-            'relative flex min-h-12 items-start gap-3 border-t border-rule py-2 pl-5',
-            handle ? 'pr-0' : 'pr-5',
-            highlight && 'bg-hl-row',
-            plannable && !done && 'cursor-grab hover:bg-alt active:cursor-grabbing',
+            'row-sep relative flex min-h-[52px] items-start gap-3 py-2.5 pl-4',
+            handle ? 'pr-0' : 'pr-4',
+            plannable && !done && 'cursor-grab hover:bg-alt2/60 active:cursor-grabbing',
           )}
+          style={staleBg(stale)}
         >
-          {highlight && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-teal" />}
           <div className="pt-px">
             <PenCheck task={task} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className={cn('text-base leading-snug font-medium break-words', done && 'text-cap line-through')}>{task.title}</div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-medium text-cap">
-              {highlight && <span className="font-semibold text-teal">🎯 Tiêu điểm</span>}
+            <div className={cn('text-base leading-snug break-words', done && 'text-cap line-through')}>{task.title}</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-fn text-cap">
+              {highlight && <span className="rounded-[6px] bg-tint px-1.5 font-medium text-teal">🎯 Tiêu điểm</span>}
+              {stale > 0 && <span className={cn('font-medium text-stale', stale === 3 && 'font-semibold')}>{staleText(task)}</span>}
               {task.status === 'doing' && (
-                <span className="rounded-full border border-ring px-2 py-px text-xs font-semibold text-teal">Đang làm</span>
+                <span className="rounded-[6px] bg-alt2 px-1.5 font-medium text-body">Đang làm</span>
               )}
-              {isPlannedToday(task) && <span className="num font-semibold text-teal">🕑 {planRange(task)}</span>}
+              {isPlannedToday(task) && <span className="num font-medium text-teal">🕑 {planRange(task)}</span>}
               {showDueLabel && <span className={cn(overdue && 'font-semibold text-oxblood')}>{dueLabel(task)}</span>}
               {subtasks.length > 0 && (
                 <span>
@@ -146,11 +153,48 @@ export function TaskRow({
             </div>
           </div>
           {timed && !showDue && (
-            <div className={cn('num pt-0.5 text-sm font-semibold', overdue ? 'text-oxblood' : 'text-body')}>{formatClock(task.due_at!)}</div>
+            <div className={cn('num pt-0.5 text-btn', overdue ? 'font-semibold text-oxblood' : 'text-cap')}>{formatClock(task.due_at!)}</div>
           )}
+          {triage && !done && <TriageButtons task={task} />}
           {handle}
         </div>
       )}
     </SwipeRow>
+  )
+}
+
+/** Inbox: phân loại một chạm vào Công việc / Cá nhân (có Hoàn tác). */
+function TriageButtons({ task }: { task: Task }) {
+  const { data: areas } = useAreas()
+  const update = useUpdateTask()
+  const targets = (['work', 'life'] as const)
+    .map((k) => areas?.find((a) => areaKind(a) === k))
+    .filter((a): a is NonNullable<typeof a> => !!a)
+  return (
+    <div className="-my-1.5 flex shrink-0 gap-1 self-center">
+      {targets.map((a) => {
+        const kind = areaKind(a)
+        const Icon = kind === 'work' ? BriefcaseBusiness : House
+        return (
+          <button
+            key={a.id}
+            type="button"
+            title={`Chuyển vào ${a.name}`}
+            aria-label={`Chuyển “${task.title}” vào ${a.name}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              update.mutate({ id: task.id, patch: { area_id: a.id } })
+              toast(`Đã chuyển vào ${a.name}`, {
+                action: { label: 'Hoàn tác', onClick: () => update.mutate({ id: task.id, patch: { area_id: null } }) },
+              })
+            }}
+            className="flex size-11 items-center justify-center rounded-full text-(--ac) transition-transform active:scale-90"
+            style={{ '--ac': areaColor(areaLike(a)), background: 'color-mix(in srgb, var(--ac) 13%, transparent)' } as CSSProperties}
+          >
+            <Icon size={18} strokeWidth={2} />
+          </button>
+        )
+      })}
+    </div>
   )
 }

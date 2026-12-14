@@ -136,32 +136,30 @@ export function EventBanner({ className }: { className?: string }) {
         const age = eventAge(e, date)
         const dow = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][date.getDay()]
         return (
-          <div key={e.id} className="flex items-center gap-2.5 rounded-xl bg-ev-bg py-1.5 pr-1.5 pl-3.5 text-sm text-ink">
-            <span className="text-lg" aria-hidden>
+          <div key={e.id} className="card flex items-center gap-3 py-2.5 pr-1 pl-4 text-ink">
+            <span className="flex size-[29px] shrink-0 items-center justify-center rounded-[7px] bg-alt2 text-base" aria-hidden>
               {eventIcon(e.kind)}
             </span>
             <span className="min-w-0 flex-1">
-              {days === 0 ? (
-                <>
-                  Hôm nay là <b className="font-semibold">{lowerFirst(e.title)}</b>
-                  {age ? ` · ${age}` : ''} 🎉
-                </>
-              ) : (
-                <>
-                  {days === 1 ? 'Ngày mai' : <>Còn <b className="font-semibold">{days} ngày</b> nữa</>} là <b className="font-semibold">{lowerFirst(e.title)}</b>
-                  {age ? ` · ${age}` : ''}{' '}
-                  <span className="text-body dark:text-cap">
-                    ({dow} {format(date, 'dd/MM')})
-                  </span>
-                </>
-              )}
+              <span className="block text-base leading-snug">
+                {e.title}
+                {age ? ` · ${age}` : ''}
+                {days === 0 ? ' 🎉' : ''}
+              </span>
+              <span className="block text-fn text-cap">
+                {days === 0 ? 'Hôm nay' : days === 1 ? 'Ngày mai' : `Còn ${days} ngày`} · {dow} {format(date, 'dd/MM')}
+              </span>
             </span>
             {days > 0 && (
-              <button onClick={() => prep(e, date, days)} className="hidden min-h-9 shrink-0 items-center gap-1 px-2 font-semibold text-ev sm:flex">
-                <Plus size={14} /> Việc chuẩn bị
+              <button
+                onClick={() => prep(e, date, days)}
+                title="Thêm việc chuẩn bị"
+                className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-btn font-semibold text-teal"
+              >
+                <Plus size={15} /> Việc
               </button>
             )}
-            <button onClick={() => hide(e.id)} aria-label="Ẩn tới hôm sau" title="Ẩn tới hôm sau" className="flex size-9 shrink-0 items-center justify-center text-cap">
+            <button onClick={() => hide(e.id)} aria-label="Ẩn tới hôm sau" title="Ẩn tới hôm sau" className="flex size-11 shrink-0 items-center justify-center text-cap">
               <X size={16} />
             </button>
           </div>

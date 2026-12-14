@@ -13,9 +13,9 @@ import { TaskRow } from './TaskRow'
 
 export function SectionLabel({ children, right, tone }: { children: ReactNode; right?: ReactNode; tone?: 'danger' }) {
   return (
-    <div className={cn('label flex items-baseline justify-between px-5 pt-4 pb-1.5', tone === 'danger' && 'text-oxblood')}>
+    <div className={cn('label flex items-baseline justify-between px-5 pt-5 pb-1.5', tone === 'danger' && 'text-oxblood')}>
       <span>{children}</span>
-      {right && <span className="font-medium tracking-normal normal-case">{right}</span>}
+      {right && <span>{right}</span>}
     </div>
   )
 }
@@ -33,8 +33,8 @@ export function AreaSplit({ tasks, render }: { tasks: Task[]; render: (tasks: Ta
         <section key={g.key}>
           <AreaHeading
             group={g}
-            className="px-5 pt-4 pb-2"
-            right={<span className="text-sm font-medium text-cap">{g.tasks.length}</span>}
+            className="px-5 pt-5 pb-2"
+            right={<span className="text-fn text-cap">{g.tasks.length}</span>}
           />
           {render(g.tasks)}
         </section>
@@ -43,7 +43,10 @@ export function AreaSplit({ tasks, render }: { tasks: Task[]; render: (tasks: Ta
   )
 }
 
-/** Danh sách việc kiểu giấy kẻ: mỗi dòng có một đường kẻ mảnh phía trên. */
+/** Thẻ nhóm chứa các dòng việc (kiểu danh sách iPhone): kẻ mảnh giữa các dòng, lùi vào sau vòng tích. */
+const LIST_CARD = 'rows card mx-4 overflow-hidden'
+
+/** Danh sách việc trong một thẻ nhóm. */
 export function TaskRows({
   tasks,
   childrenOf,
@@ -57,8 +60,9 @@ export function TaskRows({
   dense?: boolean
   plannable?: boolean
 }) {
+  if (!tasks.length) return null
   return (
-    <div>
+    <div className={LIST_CARD}>
       {tasks.map((t) => (
         <TaskRow key={t.id} task={t} subtasks={childrenOf.get(t.id) ?? []} showDue={showDue} dense={dense} plannable={plannable} />
       ))}
@@ -76,12 +80,14 @@ export function SortableTaskRows({
   showDue,
   dense,
   plannable,
+  triage,
 }: {
   tasks: Task[]
   childrenOf: Map<string, Task[]>
   showDue?: boolean | ((t: Task) => boolean)
   dense?: boolean
   plannable?: boolean
+  triage?: boolean
 }) {
   const reorder = useReorderTasks()
   const baseKey = tasks.map((t) => t.id).join()
@@ -102,6 +108,7 @@ export function SortableTaskRows({
   return (
     <Reorder.Group
       as="div"
+      className={LIST_CARD}
       axis="y"
       values={ids}
       onReorder={(next) => {
@@ -121,6 +128,7 @@ export function SortableTaskRows({
                 showDue={typeof showDue === 'function' ? showDue(t) : showDue}
                 dense={dense}
                 plannable={plannable}
+                triage={triage}
                 handle={<DragHandle controls={controls} />}
               />
             )}
@@ -140,7 +148,7 @@ function SortableItem({ id, onDrop, children }: { id: string; onDrop: () => void
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      className="relative bg-canvas"
+      className="relative bg-alt"
       whileDrag={{ zIndex: 10, boxShadow: '0 8px 24px rgb(0 0 0 / 0.18)', scale: 1.02 }}
     >
       {children(controls)}
@@ -196,9 +204,9 @@ export function FoldedDone({
   const [open, setOpen] = useState(false)
   if (!tasks.length) return null
   return (
-    <section className="mt-2 border-t border-rule">
+    <section className="mt-3 pb-2">
       <button
-        className="flex min-h-11 w-full items-center gap-1 px-5 text-left text-sm font-medium text-cap"
+        className="flex min-h-11 w-full items-center gap-1 px-5 text-left text-fn font-medium text-cap"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >

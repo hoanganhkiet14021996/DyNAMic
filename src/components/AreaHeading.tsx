@@ -11,6 +11,8 @@ const SIZE = {
   lg: { tile: 'size-8 rounded-[9px]', icon: 18, text: 'font-serif text-xl leading-tight' },
   // Lịch, tìm kiếm, Đã xong, ma trận
   md: { tile: 'size-7 rounded-[8px]', icon: 16, text: 'text-base font-semibold leading-tight' },
+  // trong ô ma trận: nhãn nhỏ
+  sm: { tile: 'size-5 rounded-[6px]', icon: 12, text: 'text-xs font-semibold leading-tight' },
 }
 
 /** Tiêu đề nhóm khu vực: ô icon nét mảnh nền nhạt + tên khu vực, cùng một màu riêng cho từng khu vực. */

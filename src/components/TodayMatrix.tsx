@@ -1,8 +1,9 @@
+import { Coffee, Flame, Map as MapIcon, Zap, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, type CSSProperties } from 'react'
 import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
-import { isFocusToday, useFocusActions } from '../lib/focus'
+import { isFocusToday, staleBg, staleLevel, staleText, useFocusActions } from '../lib/focus'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
 import { groupByArea } from '../lib/groups'
 import { planMinutes, setPlanHover, timelineMinuteAt } from '../lib/plan'
@@ -18,18 +19,20 @@ interface Quad {
   heavy: boolean
   title: string
   hint: string
-  bg: string
+  icon: LucideIcon
+  /** màu nghĩa của icon (chỉ ở ô icon nhỏ, nền ô vẫn chung màu thẻ) */
+  tone: string
 }
 
 // Ngang: trái = chưa gấp, phải = gấp. Dọc: trên = việc nặng, dưới = việc nhẹ.
 const QUADS: Quad[] = [
-  { key: 'plan', urgent: false, heavy: true, title: 'Lên kế hoạch', hint: 'nặng, chưa gấp · chia nhỏ ra', bg: 'bg-q-plan' },
-  { key: 'now', urgent: true, heavy: true, title: 'Bắt tay ngay', hint: 'nặng + gấp', bg: 'bg-q-now' },
-  { key: 'free', urgent: false, heavy: false, title: 'Lúc rảnh', hint: 'nhẹ, chưa gấp', bg: 'bg-q-free' },
-  { key: 'quick', urgent: true, heavy: false, title: 'Làm luôn', hint: 'nhẹ + gấp', bg: 'bg-q-quick' },
+  { key: 'plan', urgent: false, heavy: true, title: 'Lên kế hoạch', hint: 'nặng, chưa gấp · chia nhỏ ra', icon: MapIcon, tone: 'bg-alt2 text-cap' },
+  { key: 'now', urgent: true, heavy: true, title: 'Bắt tay ngay', hint: 'nặng + gấp', icon: Flame, tone: 'bg-oxblood/12 text-oxblood' },
+  { key: 'free', urgent: false, heavy: false, title: 'Lúc rảnh', hint: 'nhẹ, chưa gấp', icon: Coffee, tone: 'bg-alt2 text-cap' },
+  { key: 'quick', urgent: true, heavy: false, title: 'Làm luôn', hint: 'nhẹ + gấp', icon: Zap, tone: 'bg-tint text-teal' },
 ]
 
-const axis = 'text-xs font-semibold tracking-[0.06em] text-cap uppercase'
+const axis = 'text-fn text-cap'
 
 /** Chỗ thả: ô nào, nhóm khu vực nào, vị trí chèn (tính trên danh sách đã bỏ việc đang kéo). */
 type DropAt = { quad: string; group: string; index: number }
@@ -82,10 +85,10 @@ export function TodayMatrix({
   }
 
   return (
-    <div className="grid grid-cols-[18px_1fr_1fr] gap-2 px-3 pt-1 pb-2">
+    <div className="grid grid-cols-[18px_1fr_1fr] gap-2 px-3 pt-3 pb-2">
       <span />
       <span className={cn(axis, 'text-center')}>Chưa gấp</span>
-      <span className={cn(axis, 'text-center')}>Gấp →</span>
+      <span className={cn(axis, 'text-center')}>Gấp</span>
       {QUADS.map((q, i) => (
         <QuadBox
           key={q.key}
@@ -121,18 +124,24 @@ function QuadBox({
       {label && (
         <span className={cn(axis, 'flex rotate-180 items-center justify-center [writing-mode:vertical-rl]')}>{label}</span>
       )}
-      <section data-quad={quad.key} className={cn('min-h-44 rounded-[12px] border border-rule2 px-2.5 pt-2 pb-1', quad.bg)}>
-        <h3 className="font-serif text-base leading-tight">{quad.title}</h3>
-        <p className="mb-1 text-xs text-cap">{quad.hint}</p>
+      <section data-quad={quad.key} className="card min-h-44 px-3 pt-3 pb-1.5">
+        <div className="flex items-center gap-2">
+          <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-[7px]', quad.tone)} aria-hidden>
+            <quad.icon size={14} strokeWidth={2} />
+          </span>
+          <h3 className="min-w-0 flex-1 text-btn leading-tight font-semibold">{quad.title}</h3>
+          {tasks.length > 0 && <span className="num text-fn text-cap">{tasks.length}</span>}
+        </div>
+        <p className="mt-0.5 mb-1 text-xs text-cap">{quad.hint}</p>
         {groups.map((g) => (
           <div key={g.key} data-group={g.key}>
-            <AreaHeading group={g} className="pt-2.5 pb-1.5" />
+            <AreaHeading group={g} size="sm" className="pt-2 pb-1" />
             {g.tasks.map((t) => (
               <MatrixItem key={t.id} task={t} group={g.key} focus={isFocusToday(t)} onDrop={onDrop} plannable={plannable} />
             ))}
           </div>
         ))}
-        {!tasks.length && <p className="py-2 text-xs text-cap">Kéo việc vào đây</p>}
+        {!tasks.length && <p className="border-t border-rule2/70 py-2.5 text-fn text-cap/80">Kéo việc vào đây</p>}
       </section>
     </>
   )
@@ -159,6 +168,7 @@ function MatrixItem({
   const node = useRef<HTMLDivElement>(null)
   const dragged = useRef(false)
   const late = isOverdue(task)
+  const stale = staleLevel(task)
   const when = late ? dueLabel(task) : !task.all_day && task.due_at ? formatClock(task.due_at) : null
 
   return (
@@ -225,21 +235,22 @@ function MatrixItem({
         if (!dragged.current) open(task.id)
       }}
       className={cn(
-        'relative flex cursor-grab items-start gap-2 rounded-md border-t border-rule2/70 bg-transparent py-1.5 select-none active:cursor-grabbing',
-        focus && '-mx-1.5 rounded-md bg-hl-row px-1.5 font-semibold',
+        'relative -mx-1.5 flex cursor-grab items-start gap-2 rounded-md border-t border-rule2/70 bg-transparent px-1.5 py-1.5 select-none active:cursor-grabbing',
       )}
+      style={staleBg(stale)}
     >
       <PenCheck task={task} size={16} onToggle={() => actions.complete(task)} />
-      <div className="min-w-0 flex-1 text-sm leading-snug font-medium break-words">
+      <div className={cn('min-w-0 flex-1 text-btn leading-snug break-words', focus && 'font-semibold')}>
         {focus && (
           <span className="text-teal" title="Tiêu điểm hôm nay">
             ★{' '}
           </span>
         )}
         {task.title}
-        {(when || project) && (
+        {(when || project || stale > 0) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-cap">
             {when && <span className={cn(late && 'font-semibold text-oxblood')}>{when}</span>}
+            {stale > 0 && <span className={cn('text-stale', stale === 3 && 'font-semibold')}>{staleText(task)}</span>}
             {project && (
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="pcolor size-2 shrink-0 rounded-full" style={{ '--c': project.color } as CSSProperties} />

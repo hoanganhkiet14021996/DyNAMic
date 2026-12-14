@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/tasks'
 
-/** Nút chọn nhanh dạng viên bo 10px; đang chọn = nền nâu / teal nhạt (tuỳ theme). */
+/** Nút chọn nhanh dạng viên thuốc; đang chọn = nền màu nhấn nhạt + chữ màu nhấn (guideline). */
 export function Chip({
   selected,
   onClick,
@@ -21,7 +21,7 @@ export function Chip({
       onClick={onClick}
       aria-pressed={selected}
       aria-label={label}
-      className={cn('chip', selected && 'border-brand bg-brand font-semibold text-on-brand', className)}
+      className={cn('chip', selected && 'bg-tint font-semibold text-teal ring-1 ring-teal/40 ring-inset', className)}
     >
       {children}
     </button>

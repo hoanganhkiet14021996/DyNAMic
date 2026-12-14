@@ -120,7 +120,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
           onBlur={() => title.trim() && title.trim() !== task.title && save({ title: title.trim() })}
           rows={1}
           aria-label="Tên việc"
-          className="w-full resize-none bg-transparent font-serif text-xl leading-snug outline-none [field-sizing:content]"
+          className="w-full resize-none bg-transparent font-serif text-xl leading-snug font-semibold outline-none [field-sizing:content]"
         />
       </div>
 
@@ -168,7 +168,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
       </div>
 
       {panel === 'plan' && !isSub && (
-        <div className="space-y-2.5 rounded-[10px] border border-rule p-3">
+        <div className="card space-y-2.5 p-3.5">
           <p className="text-sm text-cap">Giờ định làm việc này {planned && !isToday(planned) ? format(planned, 'dd/MM') : 'hôm nay'}. Deadline giữ nguyên.</p>
           <input
             type="time"
@@ -208,7 +208,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
       )}
 
       {panel === 'due' && (
-        <div className="space-y-2.5 rounded-[10px] border border-rule p-3">
+        <div className="card space-y-2.5 p-3.5">
           <div className="flex flex-wrap gap-2">
             <Chip onClick={() => quickDate(0)}>Hôm nay</Chip>
             <Chip onClick={() => quickDate(1)}>Ngày mai</Chip>
@@ -253,7 +253,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
         </div>
       )}
       {panel === 'area' && !isSub && (
-        <div className="space-y-2.5 rounded-[10px] border border-rule p-3">
+        <div className="card space-y-2.5 p-3.5">
           <div className="flex flex-wrap gap-2">
             <Chip selected={!task.area_id} onClick={() => save({ area_id: null, project_id: null })}>
               Inbox
