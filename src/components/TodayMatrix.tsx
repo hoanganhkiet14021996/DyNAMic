@@ -4,7 +4,8 @@ import { useRef, type CSSProperties } from 'react'
 import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { isFocusToday, staleBg, staleLevel, staleText, useFocusActions } from '../lib/focus'
-import { dueLabel, formatClock, isOverdue } from '../lib/dates'
+import { differenceInCalendarDays } from 'date-fns'
+import { formatClock, isOverdue } from '../lib/dates'
 import { groupByArea } from '../lib/groups'
 import { planMinutes, setPlanHover, timelineMinuteAt } from '../lib/plan'
 import { cn, isHeavy } from '../lib/tasks'
@@ -12,6 +13,7 @@ import type { Task, TaskInput } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
 import { AreaHeading } from './AreaHeading'
 import { PenCheck } from './PenCheck'
+import { PlayButton } from './WorkMode'
 
 interface Quad {
   key: string
@@ -103,6 +105,11 @@ export function TodayMatrix({
   )
 }
 
+/** Màu "nhiệt" của ô: ô gấp nóng dần theo số việc; ô chưa gấp chỉ có vạch xám */
+const HEAT: Record<string, string> = { now: 'var(--prio-high)', quick: 'var(--amber)', plan: 'var(--cap)', free: 'var(--cap)' }
+/** Từ chừng này việc trở lên thì vạch nhiệt đầy */
+const HEAT_FULL = 6
+
 function QuadBox({
   quad,
   label,
@@ -119,34 +126,59 @@ function QuadBox({
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
   const groups = groupByArea(tasks, areas, projects)
+  const n = tasks.length
+  const heat = HEAT[quad.key]
+  // ô gấp đã dọn sạch → sáng viền, khen một câu
+  const cleared = quad.urgent && n === 0
   return (
     <>
       {label && (
         <span className={cn(axis, 'flex rotate-180 items-center justify-center [writing-mode:vertical-rl]')}>{label}</span>
       )}
-      <section data-quad={quad.key} className="card min-h-44 px-3 pt-3 pb-1.5">
+      <section
+        data-quad={quad.key}
+        title={quad.hint}
+        className={cn(
+          'card relative flex min-h-44 flex-col overflow-hidden px-3 pt-3 pb-2 transition-[background-color,box-shadow] duration-500',
+          cleared && 'ring-2 ring-teal ring-inset',
+        )}
+        style={quad.urgent && n ? { background: `color-mix(in srgb, ${heat} ${Math.min(22, n * 4)}%, var(--alt))` } : undefined}
+      >
         <div className="flex items-center gap-2">
-          <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-[7px]', quad.tone)} aria-hidden>
-            <quad.icon size={14} strokeWidth={2} />
+          <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-[8px]', quad.tone)} aria-hidden>
+            <quad.icon size={15} strokeWidth={2} />
           </span>
-          <h3 className="min-w-0 flex-1 text-btn leading-tight font-semibold">{quad.title}</h3>
-          {tasks.length > 0 && <span className="num text-fn text-cap">{tasks.length}</span>}
+          <h3 className="min-w-0 flex-1 truncate text-btn font-semibold">{quad.title}</h3>
+          <span className={cn('num text-lg leading-none font-semibold', !n && 'text-cap/60')}>{n}</span>
         </div>
-        <p className="mt-0.5 mb-1 text-xs text-cap">{quad.hint}</p>
-        {groups.map((g) => (
-          <div key={g.key} data-group={g.key}>
-            <AreaHeading group={g} size="sm" className="pt-2 pb-1" />
-            {g.tasks.map((t) => (
-              <MatrixItem key={t.id} task={t} group={g.key} focus={isFocusToday(t)} onDrop={onDrop} plannable={plannable} />
-            ))}
-          </div>
-        ))}
-        {!tasks.length && <p className="border-t border-rule2/70 py-2.5 text-fn text-cap/80">Kéo việc vào đây</p>}
+        <div className="mt-1.5">
+          {groups.map((g) => (
+            <div key={g.key} data-group={g.key}>
+              {/* chỉ ghi tên khu vực khi trong ô có cả Công việc lẫn Cá nhân */}
+              {groups.length > 1 && <AreaHeading group={g} size="sm" className="pt-1.5 pb-0.5" />}
+              {g.tasks.map((t) => (
+                <MatrixItem key={t.id} task={t} group={g.key} focus={isFocusToday(t)} onDrop={onDrop} plannable={plannable} />
+              ))}
+            </div>
+          ))}
+        </div>
+        {cleared ? (
+          <p className="fx-pop m-auto py-3 text-center text-btn font-semibold text-teal">✓ Trống rồi — giỏi!</p>
+        ) : (
+          !n && <p className="border-t border-rule2/70 py-2.5 text-fn text-cap/80">Kéo việc vào đây</p>
+        )}
+        {/* vạch nhiệt ở đáy: dài theo số việc */}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 h-1 origin-left transition-transform duration-500"
+          style={{ background: heat, transform: `scaleX(${Math.min(1, n / HEAT_FULL)})`, opacity: quad.urgent ? 1 : 0.45 }}
+        />
       </section>
     </>
   )
 }
 
+/** Một việc trong ô ma trận: luôn đúng MỘT dòng (tên cắt bớt, thông tin phụ nằm ngang bên phải). */
 function MatrixItem({
   task,
   group,
@@ -169,12 +201,13 @@ function MatrixItem({
   const dragged = useRef(false)
   const late = isOverdue(task)
   const stale = staleLevel(task)
-  const when = late ? dueLabel(task) : !task.all_day && task.due_at ? formatClock(task.due_at) : null
+  const when = late ? shortDue(task) : !task.all_day && task.due_at ? formatClock(task.due_at) : null
 
   return (
     <motion.div
       ref={node}
       data-task-id={task.id}
+      data-fx-row
       drag
       dragSnapToOrigin
       dragMomentum={false}
@@ -234,32 +267,37 @@ function MatrixItem({
       onClick={() => {
         if (!dragged.current) open(task.id)
       }}
-      className={cn(
-        'relative -mx-1.5 flex cursor-grab items-start gap-2 rounded-md border-t border-rule2/70 bg-transparent px-1.5 py-1.5 select-none active:cursor-grabbing',
-      )}
+      className="group relative -mx-1.5 flex min-h-9 cursor-grab items-center gap-2 rounded-md border-t border-rule2/70 bg-transparent px-1.5 select-none active:cursor-grabbing"
       style={staleBg(stale)}
     >
       <PenCheck task={task} size={16} onToggle={() => actions.complete(task)} />
-      <div className={cn('min-w-0 flex-1 text-btn leading-snug break-words', focus && 'font-semibold')}>
-        {focus && (
-          <span className="text-teal" title="Tiêu điểm hôm nay">
-            ★{' '}
-          </span>
-        )}
+      <span className={cn('min-w-0 flex-1 truncate text-sm', focus && 'font-semibold')} title={task.title}>
+        {focus && <span className="text-teal">★ </span>}
         {task.title}
-        {(when || project || stale > 0) && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-cap">
-            {when && <span className={cn(late && 'font-semibold text-oxblood')}>{when}</span>}
-            {stale > 0 && <span className={cn('text-stale', stale === 3 && 'font-semibold')}>{staleText(task)}</span>}
-            {project && (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <span className="pcolor size-2 shrink-0 rounded-full" style={{ '--c': project.color } as CSSProperties} />
-                <span className="truncate">{project.name}</span>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      </span>
+      {stale > 0 && (
+        <span className={cn('shrink-0 text-xs text-stale', stale === 3 && 'font-semibold')} title={staleText(task)}>
+          {staleText(task).replace('Treo ', '')}
+        </span>
+      )}
+      {when && <span className={cn('num shrink-0 text-xs text-cap', late && 'font-semibold text-oxblood')}>{when}</span>}
+      {project && (
+        <span
+          className="pcolor size-2 shrink-0 rounded-full"
+          style={{ '--c': project.color } as CSSProperties}
+          title={project.name}
+          aria-label={project.name}
+        />
+      )}
+      {plannable && (
+        <PlayButton task={task} className="-my-1 -mr-1.5 hidden size-9 group-hover:flex focus-visible:flex" />
+      )}
     </motion.div>
   )
+}
+
+/** Hạn quá rút gọn cho 1 dòng: "Hôm qua" / "3 ngày" */
+function shortDue(t: Task) {
+  const days = differenceInCalendarDays(new Date(), new Date(t.due_at!))
+  return days <= 1 ? 'Hôm qua' : `trễ ${days} ngày`
 }

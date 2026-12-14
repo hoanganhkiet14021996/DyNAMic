@@ -12,6 +12,7 @@ import type { Task } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
 import { PenCheck } from './PenCheck'
 import { SwipeRow } from './SwipeRow'
+import { PlayButton } from './WorkMode'
 
 /**
  * Dòng việc dùng khắp app. `showDue` bật khi trang không có sẵn mốc ngày (Inbox, Project, tìm kiếm...);
@@ -83,7 +84,7 @@ export function TaskRow({
       )}
     >
       {dense ? (
-        <div className={cn('row-sep relative flex min-h-11 items-center gap-3 py-2 pl-4', handle ? 'pr-0' : 'pr-4')} style={staleBg(stale)}>
+        <div data-fx-row className={cn('row-sep relative flex min-h-11 items-center gap-3 py-2 pl-4', handle ? 'pr-0' : 'pr-4')} style={staleBg(stale)}>
           <PenCheck task={task} size={20} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
           <div className={cn('min-w-0 flex-1 truncate text-base', done && 'text-cap line-through')}>{task.title}</div>
           {timed && !showDue && (
@@ -98,6 +99,7 @@ export function TaskRow({
         </div>
       ) : (
         <div
+          data-fx-row
           draggable={plannable && !done}
           onDragStart={
             plannable
@@ -119,7 +121,7 @@ export function TaskRow({
               : undefined
           }
           className={cn(
-            'row-sep relative flex min-h-[52px] items-start gap-3 py-2.5 pl-4',
+            'group row-sep relative flex min-h-[52px] items-start gap-3 py-2.5 pl-4',
             handle ? 'pr-0' : 'pr-4',
             plannable && !done && 'cursor-grab hover:bg-alt2/60 active:cursor-grabbing',
           )}
@@ -154,6 +156,12 @@ export function TaskRow({
           </div>
           {timed && !showDue && (
             <div className={cn('num pt-0.5 text-btn', overdue ? 'font-semibold text-oxblood' : 'text-cap')}>{formatClock(task.due_at!)}</div>
+          )}
+          {!done && !triage && !task.parent_id && (
+            <PlayButton
+              task={task}
+              className="-my-1.5 hidden self-center opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:flex"
+            />
           )}
           {triage && !done && <TriageButtons task={task} />}
           {handle}

@@ -9,6 +9,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PickTasksSheet } from '../components/PickTasksSheet'
 import { EmptyState, FoldedDone, SectionLabel, SortableTaskRows } from '../components/TaskGroup'
 import { ProgressLine } from '../components/ui/ProgressLine'
+import { StatsCard } from '../components/StatsCard'
 import { useAreas, useDeleteProject, useProjects, useUpdateProject } from '../lib/api'
 import { cn, compareManual, useTaskIndex } from '../lib/tasks'
 import { BackToProjects } from './ListPages'
@@ -119,6 +120,9 @@ export function ProjectPage() {
         </div>
         <ProgressLine value={completion(all)} color={project.color} />
       </div>
+      <div className="pt-2">
+        <StatsCard tasks={all} scope={{ project_id: project.id }} />
+      </div>
       {active.length ? (
         <SortableTaskRows tasks={active} childrenOf={children} showDue />
       ) : (
@@ -159,6 +163,9 @@ export function AreaPage() {
           <span className="num font-serif text-lg text-teal">{completion(all)}%</span>
         </div>
         <ProgressLine value={completion(all)} />
+      </div>
+      <div className="pt-2">
+        <StatsCard tasks={all} scope={{ area_id: area.id }} projects={ps} />
       </div>
       {active.length === 0 && <EmptyState title="Chưa có việc nào">Bấm nút + để thêm việc vào khu vực này.</EmptyState>}
       {loose.length > 0 && (

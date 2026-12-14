@@ -55,6 +55,19 @@ export const staleText = (t: Pick<Task, 'created_at'>, now = new Date()) => {
 /** Bước kế tiếp = subtask đầu tiên chưa xong */
 export const nextStep = (subtasks: Task[]) => subtasks.find((s) => s.status !== 'done') ?? null
 
+/** Mỗi ngày có tiêu điểm: true = xong hết, false = còn sót ('yyyy-MM-dd' → bool) */
+export function focusDays(roots: Task[]) {
+  const byDay = new Map<string, { total: number; done: number }>()
+  for (const t of roots) {
+    if (!t.focus_on) continue
+    const d = byDay.get(t.focus_on) ?? { total: 0, done: 0 }
+    d.total++
+    if (t.status === 'done') d.done++
+    byDay.set(t.focus_on, d)
+  }
+  return new Map([...byDay].map(([k, d]) => [k, d.total > 0 && d.done === d.total]))
+}
+
 /** Số ngày liên tiếp xong hết tiêu điểm (tính tới hôm nay nếu hôm nay đã xong hết, không thì tới hôm qua). */
 export function focusStreak(roots: Task[], now: Date) {
   const byDay = new Map<string, { total: number; done: number }>()

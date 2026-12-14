@@ -1,9 +1,17 @@
 import { motion } from 'motion/react'
+import { useState } from 'react'
 import { staleLevel, staleRing } from '../lib/focus'
+import { completeFx } from '../lib/fx'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
 
-/** Ô tròn hoàn thành: viền đỏ dần nếu việc treo lâu; khi xong = vòng đặc màu nhấn, dấu tích được vẽ như nét bút. */
+/** Chờ chừng này cho dấu tích vẽ xong + dòng nháy rồi mới đánh dấu xong (dòng biến khỏi danh sách) */
+const FX_DELAY = 420
+
+/**
+ * Ô tròn hoàn thành: viền đỏ dần nếu việc treo lâu; khi xong = vòng đặc màu nhấn, dấu tích được vẽ như nét bút.
+ * Bấm để xong: rung nhẹ, "+1" bay lên, dòng (`data-fx-row`) nháy sáng rồi trượt đi (xem `lib/fx.ts`).
+ */
 export function PenCheck({
   task,
   size = 24,
@@ -16,7 +24,8 @@ export function PenCheck({
   /** nằm trên thẻ nổi bật nền màu nhấn (Tiêu điểm) */
   hero?: boolean
 }) {
-  const done = task.status === 'done'
+  const [pending, setPending] = useState(false)
+  const done = task.status === 'done' || pending
   return (
     <button
       type="button"
@@ -24,7 +33,17 @@ export function PenCheck({
       aria-pressed={done}
       onClick={(e) => {
         e.stopPropagation()
-        onToggle()
+        if (pending) return
+        if (task.status === 'done') return onToggle()
+        const slide = completeFx(e.currentTarget)
+        if (!slide) return onToggle()
+        setPending(true)
+        setTimeout(slide, FX_DELAY - 180)
+        setTimeout(() => {
+          onToggle()
+          // dòng còn nằm lại (trang có mục "Đã xong") → thôi giữ trạng thái tạm, theo dữ liệu thật
+          setTimeout(() => setPending(false), 800)
+        }, FX_DELAY)
       }}
       // vùng chạm 44px dù ô nhìn thấy chỉ 24px
       className="-m-2.5 flex shrink-0 items-center justify-center p-2.5"
@@ -35,9 +54,7 @@ export function PenCheck({
           hero
             ? done
               ? 'border-on-teal bg-on-teal'
-              : task.is_urgent
-                ? 'border-[2.5px] border-on-teal'
-                : 'border-on-teal/55'
+              : 'border-on-teal/55'
             : done
               ? 'border-teal bg-teal'
               : 'border-ring',

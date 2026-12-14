@@ -15,6 +15,7 @@ import {
 } from '../lib/api'
 import { displayName, signOut } from '../lib/auth'
 import { newId } from '../lib/tasks'
+import { setFun, useFunSetting } from '../lib/fx'
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -51,6 +52,7 @@ function applyTheme(t: Theme) {
 export function SettingsPage() {
   const { session } = useAuth()
   const [theme, setTheme] = useState<Theme>(readTheme)
+  const fun = useFunSetting()
 
   return (
     <>
@@ -76,6 +78,15 @@ export function SettingsPage() {
               {label}
             </Chip>
           ))}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Hiệu ứng khi xong việc">
+          <span className="label w-full">Hiệu ứng khi xong việc (+1, giấy màu, rung nhẹ)</span>
+          <Chip selected={fun} onClick={() => setFun(true)}>
+            Bật
+          </Chip>
+          <Chip selected={!fun} onClick={() => setFun(false)}>
+            Tắt
+          </Chip>
         </div>
       </Card>
 

@@ -1,5 +1,5 @@
 import { format, isToday } from 'date-fns'
-import { ChevronRight, Plus, X } from 'lucide-react'
+import { ChevronRight, Play, Plus, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useAreas, useCreateTask, useDeleteTask, useProjects, useUpdateTask } from '../lib/api'
@@ -12,6 +12,7 @@ import { useCurrentTask } from '../lib/useCurrentTask'
 import { useOpenTask } from '../lib/useOpenTask'
 import { DURATIONS, durLabel, planMinutes, todayAt } from '../lib/plan'
 import { useWide } from '../lib/useWide'
+import { useWorkActions } from '../lib/work'
 import { AreaLabel } from './AreaHeading'
 import { PenCheck } from './PenCheck'
 import { ProjectChips } from './ProjectChips'
@@ -70,6 +71,7 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const update = useUpdateTask()
   const actions = useTaskActions()
   const focusActions = useFocusActions()
+  const work = useWorkActions()
   const open = useOpenTask()
   const { data: areas } = useAreas()
   const { data: projects } = useProjects()
@@ -123,6 +125,17 @@ function TaskBody({ task, subtasks }: { task: Task; subtasks: Task[] }) {
           className="w-full resize-none bg-transparent font-serif text-xl leading-snug font-semibold outline-none [field-sizing:content]"
         />
       </div>
+
+      {!isSub && task.status !== 'done' && (
+        <button type="button" onClick={() => {
+            work.start(task)
+            open(null)
+          }}
+          className="btn-primary w-full"
+        >
+          <Play size={16} fill="currentColor" /> Bắt đầu làm
+        </button>
+      )}
 
       {/* Hàng chip: bấm chip nào sửa chip đó */}
       <div className="flex flex-wrap gap-2">

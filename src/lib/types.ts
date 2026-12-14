@@ -118,3 +118,13 @@ export interface LifeEvent {
 }
 
 export type LifeEventInput = Partial<Omit<LifeEvent, 'id' | 'created_at'>>
+
+/** Một lần làm việc ở chế độ "Đang làm" (bảng dyn_work_logs). */
+export interface WorkLog {
+  id: string
+  task_id: string | null
+  area_id: string | null
+  project_id: string | null
+  started_at: string
+  minutes: number
+}

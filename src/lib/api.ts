@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { subDays } from 'date-fns'
 import { supabase } from './supabase'
-import type { Area, LifeEvent, LifeEventInput, Project, Routine, RoutineInput, RoutineLog, Tag, Task, TaskInput } from './types'
+import type { Area, LifeEvent, LifeEventInput, Project, Routine, RoutineInput, RoutineLog, Tag, Task, TaskInput, WorkLog } from './types'
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -16,6 +16,7 @@ const keys = {
   routines: ['routines'] as QueryKey,
   logs: ['routine-logs'] as QueryKey,
   events: ['events'] as QueryKey,
+  work: ['work-logs'] as QueryKey,
 }
 
 // ---------- Lần đăng nhập đầu ----------
@@ -387,5 +388,34 @@ export function useDeleteEvent() {
       must(await supabase.from('dyn_events').delete().eq('id', id))
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.events }),
+  })
+}
+
+// ---------- Thời gian đã làm (chế độ "Đang làm") ----------
+
+/** Các lần làm việc trong 120 ngày. Chưa chạy SQL `dyn_work_logs` → trả về rỗng (không làm hỏng trang). */
+export function useWorkLogs() {
+  return useQuery({
+    queryKey: keys.work,
+    retry: false,
+    queryFn: async () => {
+      const since = subDays(new Date(), 120).toISOString()
+      const { data, error } = await supabase.from('dyn_work_logs').select('*').gte('started_at', since).order('started_at')
+      if (error) return [] as WorkLog[]
+      return data as WorkLog[]
+    },
+  })
+}
+
+export function useAddWorkLog() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (log: Omit<WorkLog, 'id'>) => {
+      must(await supabase.from('dyn_work_logs').insert(log))
+    },
+    onMutate: (log) => {
+      qc.setQueryData<WorkLog[]>(keys.work, (old) => [...(old ?? []), { id: `tmp${Date.now()}`, ...log }])
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.work }),
   })
 }

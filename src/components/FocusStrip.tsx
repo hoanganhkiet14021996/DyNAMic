@@ -1,5 +1,7 @@
 import { History, Plus, Search, Star, Target, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { showParty } from '../lib/fx'
+import { PlayButton } from './WorkMode'
 import { toast } from 'sonner'
 import { useAreas } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
@@ -67,6 +69,12 @@ function FocusStrip({
   const streak = win ? focusStreak(roots, now) : 0
   const empty = FOCUS_MAX - (focus.length - done)
   const pips = Math.max(FOCUS_MAX, focus.length)
+  // vừa xong việc tiêu điểm cuối cùng (không phải lúc mở trang) → màn chúc mừng + giấy màu
+  const wasWin = useRef(win)
+  useEffect(() => {
+    if (win && !wasWin.current) showParty()
+    wasWin.current = win
+  }, [win])
 
   return (
     <section
@@ -144,12 +152,13 @@ function FocusRow({ task, subtasks, now }: { task: Task; subtasks: Task[]; now: 
   const done = task.status === 'done'
   const step = done ? null : nextStep(subtasks)
   return (
-    <div className="flex min-h-[52px] items-center gap-3 border-t border-on-teal/20 py-1.5 first:border-t-0">
+    <div data-fx-row className="relative flex min-h-[52px] items-center gap-3 border-t border-on-teal/20 py-1.5 first:border-t-0">
       <PenCheck hero task={task} size={24} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
       <button type="button" onClick={() => open(task.id)} className="min-w-0 flex-1 py-1 text-left">
         <div className={cn('truncate text-base', done && 'line-through opacity-60')}>{task.title}</div>
         <TaskMeta task={task} subtasks={subtasks} now={now} step={step} muted />
       </button>
+      {!done && <PlayButton task={task} hero className="-mr-1" />}
       <button
         type="button"
         aria-label={`Bỏ “${task.title}” khỏi tiêu điểm`}

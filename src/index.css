@@ -103,6 +103,10 @@
   --text-xl--line-height: 1.3;
   --text-2xl: 28px;
   --text-2xl--line-height: 1.2;
+  --text-4xl: 40px; /* tên việc ở chế độ Đang làm (máy tính) */
+  --text-4xl--line-height: 1.12;
+  --text-timer: 104px; /* đồng hồ Đang làm */
+  --text-timer--line-height: 1;
 
   --color-canvas: var(--canvas);
   --color-alt: var(--alt);
@@ -264,4 +268,88 @@ body {
     color-mix(in srgb, var(--rt) 16%, var(--canvas)) 0 7px,
     color-mix(in srgb, var(--rt) 8%, var(--canvas)) 7px 14px
   );
+}
+
+/* ===== Hiệu ứng xong việc (tắt được trong Cài đặt; máy "giảm chuyển động" thì gần như tắt) ===== */
+.fx-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--teal);
+  opacity: 0;
+  pointer-events: none;
+  animation: fx-flash 0.6s ease-out;
+}
+@keyframes fx-flash {
+  30% {
+    opacity: 0.16;
+  }
+}
+.fx-out {
+  transition:
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.35s;
+  transform: translateX(28px);
+  opacity: 0;
+}
+.fx-plus {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--teal);
+  animation: fx-rise 0.95s ease-out forwards;
+}
+@keyframes fx-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px);
+  }
+}
+.fx-pop {
+  animation: fx-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes fx-pop {
+  40% {
+    scale: 1.16;
+  }
+}
+.fx-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fx-confetti i {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: fx-fall 1.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes fx-fall {
+  to {
+    translate: var(--dx) 105vh;
+    rotate: var(--r);
+  }
+}
+/* Cột biểu đồ mọc lên khi mở trang */
+.stat-bar {
+  transform-origin: bottom;
+  animation: stat-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes stat-grow {
+  from {
+    transform: scaleY(0);
+  }
 }

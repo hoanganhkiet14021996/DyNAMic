@@ -28,6 +28,7 @@ const db: Record<string, Row[]> = {
   habits: [],
   habit_logs: [],
   events: [],
+  work_logs: [],
 }
 
 // ---- Lịch định kì + sự kiện mẫu (tính theo hôm nay) ----
@@ -83,6 +84,15 @@ addTask({ title: 'Ý tưởng: học tiếng Nhật', created_at: at(-21) })
 addTask({ title: 'Gọi anh Tuấn về hợp đồng', area_id: 'a1', is_urgent: true, due_at: at(0), all_day: true, created_at: at(-16) })
 addTask({ title: 'Đóng tiền điện', area_id: 'a2', is_urgent: true, created_at: at(-12) })
 addTask({ title: 'Review code PR #42', area_id: 'a1', status: 'done', completed_at: at(0, 8) })
+
+// thời gian đã làm 7 ngày qua (chế độ Đang làm)
+for (let i = 0; i < 7; i++) {
+  const mins = [35, 80, 20, 95, 60, 15, 0][i]
+  if (mins) db.work_logs.push({ id: `w${i}`, task_id: null, area_id: i % 3 ? 'a1' : 'a2', project_id: i % 2 ? 'p1' : null, started_at: at(-i, 9), minutes: mins })
+}
+// việc xong rải rác 7 ngày qua (biểu đồ ở trang Công việc / Cá nhân)
+const doneSample = [[1, 'a1', 'p1'], [1, 'a1', null], [2, 'a1', 'p1'], [2, 'a2', null], [3, 'a1', null], [3, 'a1', 'p1'], [3, 'a1', 'p1'], [4, 'a2', 'p2'], [5, 'a1', null], [6, 'a1', 'p1'], [6, 'a2', null]] as const
+for (const [d, a, p] of doneSample) addTask({ title: `Việc mẫu đã xong ${n}`, area_id: a, project_id: p, status: 'done', completed_at: at(-d, 15), created_at: at(-d - 3) })
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
