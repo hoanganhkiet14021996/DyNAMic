@@ -126,6 +126,7 @@ export function TaskRow({
             plannable && !done && 'cursor-grab hover:bg-alt2/60 active:cursor-grabbing',
           )}
           style={staleBg(stale)}
+          title={stale > 0 ? staleText(task) : undefined}
         >
           <div className="pt-px">
             <PenCheck task={task} onToggle={() => (done ? actions.reopen(task) : actions.complete(task))} />
@@ -134,7 +135,6 @@ export function TaskRow({
             <div className={cn('text-base leading-snug break-words', done && 'text-cap line-through')}>{task.title}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-fn text-cap">
               {highlight && <span className="rounded-[6px] bg-tint px-1.5 font-medium text-teal">🎯 Tiêu điểm</span>}
-              {stale > 0 && <span className={cn('font-medium text-stale', stale === 3 && 'font-semibold')}>{staleText(task)}</span>}
               {task.status === 'doing' && (
                 <span className="rounded-[6px] bg-alt2 px-1.5 font-medium text-body">Đang làm</span>
               )}
