@@ -190,8 +190,8 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
     <div className="flex h-full min-h-0 flex-col">
       {header && (
         <div className="flex items-baseline justify-between gap-3 border-b border-rule px-5 pt-4 pb-2.5">
-          <h2 className="font-serif text-lg font-normal">Lịch giờ hôm nay</h2>
-          {interactive && <span className="text-xs text-cap">Kéo việc từ bên trái vào ô giờ</span>}
+          <h2 className="shrink-0 font-serif text-lg font-normal">Lịch giờ hôm nay</h2>
+          {interactive && <span className="min-w-0 truncate text-xs text-cap">Kéo việc từ bên trái vào ô giờ</span>}
         </div>
       )}
       {allDayOcc.length > 0 && (
@@ -335,8 +335,8 @@ export function DayTimeline({ tasks, interactive, header = true }: { tasks: Task
                     <button
                       key={t.id}
                       onClick={() => open(t.id)}
-                      className="absolute right-2 z-[5] max-w-[80%] -translate-y-1/2 truncate rounded-full border border-prio-high/50 bg-canvas px-2 py-px text-xs font-semibold text-prio-high"
-                      style={{ top: yIn(m, col, hp) }}
+                      className="absolute right-2 z-[5] -translate-y-1/2 truncate rounded-full border border-prio-high/50 bg-canvas px-2 py-px text-xs font-semibold text-prio-high"
+                      style={{ top: yIn(m, col, hp), maxWidth: `calc(100% - ${GUTTER + 12}px)` }}
                       title="Có hạn lúc này nhưng chưa xếp giờ làm"
                     >
                       ⏰ hạn {clock(m)} · {t.title}
