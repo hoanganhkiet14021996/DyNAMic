@@ -15,6 +15,7 @@ import { RoutineSheetHost } from './RoutinePanel'
 import { ScheduleSheets } from './ScheduleSheets'
 import { WorkHost } from './WorkMode'
 import { Celebration } from './Celebration'
+import { FocusDropDock } from './FocusStrip'
 
 /** Cột trái cho máy tính: cùng 4 mục như thanh dưới + lối tắt tới khu vực / project. */
 function Rail() {
@@ -93,6 +94,7 @@ export function Layout() {
       <ScheduleSheets />
       <WorkHost />
       <Celebration />
+      <FocusDropDock />
     </div>
   )
 }

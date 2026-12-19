@@ -136,3 +136,47 @@ export function usePlanHover() {
 
 /** Việc đang được kéo bằng HTML5 drag & drop từ danh sách (dataTransfer không đọc được lúc dragover). */
 export const dragging: { task: Task | null; fromHandle: boolean } = { task: null, fromHandle: false }
+
+// ---- Trạng thái kéo việc nói chung (ma trận + danh sách) để hiện ô thả Tiêu điểm góc dưới trái ----
+
+let dragTask: Task | null = null
+let focusOver = false
+const dragSubs = new Set<() => void>()
+const notifyDrag = () => dragSubs.forEach((f) => f())
+
+export function setDraggingTask(t: Task | null) {
+  if (dragTask === t) return
+  dragTask = t
+  if (!t) focusOver = false
+  notifyDrag()
+}
+
+export function setFocusHover(on: boolean) {
+  if (focusOver === on) return
+  focusOver = on
+  notifyDrag()
+}
+
+export function useDraggingTask() {
+  return useSyncExternalStore(
+    (cb) => {
+      dragSubs.add(cb)
+      return () => dragSubs.delete(cb)
+    },
+    () => dragTask,
+  )
+}
+
+export function useFocusHover() {
+  return useSyncExternalStore(
+    (cb) => {
+      dragSubs.add(cb)
+      return () => dragSubs.delete(cb)
+    },
+    () => focusOver,
+  )
+}
+
+export function isFocusDropAt(clientX: number, clientY: number) {
+  return document.elementsFromPoint(clientX, clientY).some((el) => el.closest('[data-focus-drop]'))
+}

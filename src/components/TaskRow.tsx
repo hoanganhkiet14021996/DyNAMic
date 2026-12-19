@@ -6,7 +6,7 @@ import { useAreas, useProjects, useUpdateTask } from '../lib/api'
 import { useTaskActions } from '../lib/actions'
 import { dueLabel, formatClock, isOverdue } from '../lib/dates'
 import { isFocusToday, staleBg, staleLevel, staleText } from '../lib/focus'
-import { dragging, isPlannedToday, planRange, setPlanHover } from '../lib/plan'
+import { dragging, isPlannedToday, planRange, setDraggingTask, setPlanHover } from '../lib/plan'
 import { cn } from '../lib/tasks'
 import type { Task } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
@@ -107,6 +107,7 @@ export function TaskRow({
                   // kéo bằng tay nắm ⋮⋮ là đổi thứ tự, không phải xếp giờ
                   if (dragging.fromHandle) return e.preventDefault()
                   dragging.task = task
+                  setDraggingTask(task)
                   e.dataTransfer.effectAllowed = 'move'
                   e.dataTransfer.setData('text/plain', task.title)
                 }
@@ -116,6 +117,7 @@ export function TaskRow({
             plannable
               ? () => {
                   dragging.task = null
+                  setDraggingTask(null)
                   setPlanHover(null)
                 }
               : undefined

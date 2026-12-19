@@ -6,7 +6,7 @@ import { useTaskActions } from '../lib/actions'
 import { isFocusToday, staleBg, staleLevel, staleText, useFocusActions } from '../lib/focus'
 import { dueLabel, isOverdue } from '../lib/dates'
 import { groupByArea } from '../lib/groups'
-import { planMinutes, setPlanHover, timelineMinuteAt } from '../lib/plan'
+import { isFocusDropAt, planMinutes, setDraggingTask, setFocusHover, setPlanHover, timelineMinuteAt } from '../lib/plan'
 import { cn, isHeavy } from '../lib/tasks'
 import type { Task, TaskInput } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
@@ -218,19 +218,20 @@ function MatrixItem({
       onDragStart={() => {
         dragged.current = true
         setHeld(true)
+        setDraggingTask(task)
       }}
-      onDrag={
-        plannable
-          ? (_e, info) => {
-              const x = info.point.x - scrollX
-              const y = info.point.y - scrollY
-              const m = timelineMinuteAt(x, y)
-              setPlanHover(m == null ? null : { id: task.id, title: task.title, minute: m, duration: planMinutes(task), x, y })
-            }
-          : undefined
-      }
+      onDrag={(_e, info) => {
+        const x = info.point.x - scrollX
+        const y = info.point.y - scrollY
+        setFocusHover(isFocusDropAt(x, y))
+        if (plannable) {
+          const m = timelineMinuteAt(x, y)
+          setPlanHover(m == null ? null : { id: task.id, title: task.title, minute: m, duration: planMinutes(task), x, y })
+        }
+      }}
       onDragEnd={(e) => {
         setHeld(false)
+        setDraggingTask(null)
         // tìm ô đang nằm dưới ngón tay (bỏ qua chính việc đang kéo)
         const pt = 'changedTouches' in e ? e.changedTouches[0] : e
         // thả lên lịch giờ (máy tính) = xếp giờ làm
@@ -244,9 +245,11 @@ function MatrixItem({
           return
         }
         const under = document.elementsFromPoint(pt.clientX, pt.clientY).find((el) => !node.current?.contains(el))
-        // thả lên dải "Tiêu điểm hôm nay" = chọn làm tiêu điểm
-        if (under?.closest('[data-focus-drop]')) {
-          focusActions.add(task)
+        // thả lên dải "Tiêu điểm hôm nay" hoặc ô Tiêu điểm góc dưới trái = chọn / bỏ tiêu điểm
+        const focusDrop = under?.closest<HTMLElement>('[data-focus-drop]')
+        if (focusDrop) {
+          if (focusDrop.dataset.focusDrop === 'toggle') focusActions.toggle(task)
+          else focusActions.add(task)
           setTimeout(() => {
             dragged.current = false
           }, 0)

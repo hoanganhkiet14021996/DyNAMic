@@ -19,11 +19,12 @@ import {
   STALE_DAYS,
   useFocusActions,
 } from '../lib/focus'
-import { dragging } from '../lib/plan'
-import { cn, compareTasks } from '../lib/tasks'
+import { dragging, setFocusHover, useDraggingTask, useFocusHover } from '../lib/plan'
+import { cn, compareTasks, useTaskIndex } from '../lib/tasks'
 import { fold } from '../lib/text'
 import type { Task } from '../lib/types'
 import { useOpenTask } from '../lib/useOpenTask'
+import { useNow } from '../lib/useNow'
 import { AreaLabel } from './AreaHeading'
 import { PenCheck } from './PenCheck'
 import { Sheet } from './ui/Sheet'
@@ -343,6 +344,69 @@ function PickFocus({ roots, childrenOf, now, onDone }: { roots: Task[]; children
         <button type="button" className="btn-primary h-12 w-full text-base" onClick={onDone}>
           Xong
         </button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Ô Tiêu điểm nổi ở góc dưới bên trái màn hình máy tính, chỉ hiện khi đang kéo một việc
+ * (từ Ma trận hoặc Danh sách) để thả vào mà không phải cuộn lên đầu trang.
+ */
+export function FocusDropDock() {
+  const task = useDraggingTask()
+  const hover = useFocusHover()
+  const { roots } = useTaskIndex()
+  const focusActions = useFocusActions()
+  const now = useNow()
+  if (!task) return null
+
+  const inFocus = isFocusToday(task, now)
+  const openCount = focusToday(roots, now).filter((t) => t.status !== 'done').length
+  const full = !inFocus && openCount >= FOCUS_MAX
+
+  return (
+    <div
+      data-focus-drop="toggle"
+      aria-label={inFocus ? 'Bỏ khỏi Tiêu điểm hôm nay' : 'Thả vào Tiêu điểm hôm nay'}
+      onDragOver={(e) => {
+        if (!dragging.task) return
+        e.preventDefault()
+        setFocusHover(true)
+      }}
+      onDragLeave={() => setFocusHover(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setFocusHover(false)
+        if (dragging.task) focusActions.toggle(dragging.task)
+      }}
+      className={cn(
+        'fixed bottom-5 left-4 z-30 hidden w-56 items-center gap-3 rounded-[14px] border-2 border-dashed px-3.5 py-3 shadow-lg transition-all duration-150 md:flex',
+        inFocus
+          ? hover
+            ? 'scale-[1.03] border-solid border-oxblood bg-oxblood text-canvas'
+            : 'border-oxblood/60 bg-canvas/95 text-oxblood backdrop-blur-sm'
+          : hover
+            ? 'scale-[1.03] border-solid border-teal bg-teal text-on-teal ring-4 ring-teal/20'
+            : 'border-teal/65 bg-canvas/95 text-teal backdrop-blur-sm',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-[10px]',
+          hover ? 'bg-canvas/20' : inFocus ? 'bg-oxblood/12' : 'bg-tint',
+        )}
+        aria-hidden
+      >
+        {inFocus ? <X size={18} /> : <Target size={18} />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-btn font-semibold">
+          {inFocus ? 'Bỏ khỏi Tiêu điểm' : full ? 'Đã đủ tiêu điểm' : 'Thả vào Tiêu điểm'}
+        </div>
+        <div className={cn('num text-xs', hover ? 'opacity-85' : 'text-cap')}>
+          {inFocus ? 'đang là tiêu điểm' : `${openCount}/${FOCUS_MAX} việc hôm nay`}
+        </div>
       </div>
     </div>
   )
