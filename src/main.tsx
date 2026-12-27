@@ -7,6 +7,7 @@ import { Toaster } from 'sonner'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import './index.css'
+import { watchCache } from './lib/cache'
 import { registerSW } from 'virtual:pwa-register'
 
 // Tab mở cả ngày (máy công ty) không tự kiểm tra bản mới vì app không chuyển trang thật.
@@ -23,9 +24,12 @@ registerSW({
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 },
+    // gcTime vô hạn: dữ liệu nhỏ, giữ lại để đổi trang thấy ngay và lưu được bản chụp đầy đủ
+    queries: { staleTime: 30_000, gcTime: Infinity, refetchOnWindowFocus: true, retry: 1 },
   },
 })
+
+watchCache(queryClient)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

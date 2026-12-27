@@ -19,6 +19,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['favicon-v2.ico', 'apple-touch-icon-v3.png', 'pwa-192-v3.png'],
+      // Thêm font (latin + tiếng Việt) để mở app không phải tải lại chữ từ mạng
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html}', 'assets/*-{latin,latin-ext,vietnamese}-*.woff2'],
+      },
       manifest: {
         name: 'DyNAMic',
         short_name: 'DyNAMic',

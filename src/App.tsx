@@ -5,6 +5,7 @@ import { LoginPage } from './auth/LoginPage'
 import type { ReactNode } from 'react'
 import { Layout } from './components/Layout'
 import { ensureDefaults } from './lib/api'
+import { isBooted, markBooted } from './lib/cache'
 import { cloudConfigured } from './lib/supabase'
 import { DonePage, InboxPage } from './pages/ListPages'
 import { ProjectsPage } from './pages/ProjectsPage'
@@ -15,7 +16,7 @@ import { AreaPage, ProjectPage } from './pages/ProjectPages'
 import { SettingsPage } from './pages/SettingsPage'
 
 export default function App() {
-  const { session, loading } = useAuth()
+  const { session } = useAuth()
 
   if (!cloudConfigured)
     return (
@@ -23,7 +24,6 @@ export default function App() {
         File <code>.env</code> cần có <code>VITE_SUPABASE_URL</code> và <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>.
       </Notice>
     )
-  if (loading) return null
   if (!session) return <LoginPage />
   return <SignedIn userId={session.user.id} />
 }
@@ -38,18 +38,22 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SignedIn({ userId }: { userId: string }) {
+  // Chỉ chờ bước này ở lần đầu trên máy; các lần sau vào thẳng app
+  const booted = isBooted(userId)
   const boot = useQuery({
+    enabled: !booted,
     queryKey: ['bootstrap', userId],
     queryFn: async () => {
       await ensureDefaults(userId)
+      markBooted(userId)
       return true
     },
     staleTime: Infinity,
     retry: 1,
   })
 
-  if (boot.isPending) return null
-  if (boot.isError)
+  if (!booted && boot.isPending) return null
+  if (!booted && boot.isError)
     return (
       <Notice title="Không tải được dữ liệu">
         {/relation|schema cache|does not exist/i.test(boot.error.message)
